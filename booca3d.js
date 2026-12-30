@@ -139,6 +139,7 @@ function tick() {
   shown += (depth - shown) * 0.18;
   if (t.view === 'front') { camera.position.set(0, 1.05, 3.4); camera.lookAt(0, 0.82, 0); }
   else if (t.view === 'side') { camera.position.set(3.4, 1.0, 0.15); camera.lookAt(0, 0.78, 0); }
+  else if (t.mirror && t.calibrating) { camera.position.set(0.7, 1.05, 3.0); camera.lookAt(0, 0.52, 0); } // figure raised above calibration panel
   else if (t.mirror) { camera.position.set(0.9, 1.2, 3.2); camera.lookAt(0, 0.82, 0); }
   else { camera.position.set(1.55, 1.25, 2.9); camera.lookAt(0, 0.82, 0); }
   pose(shown, t.mirror ? t.pose : null);

@@ -36,27 +36,40 @@ footer{max-width:1280px;margin:auto;padding:0 22px 30px;color:var(--mut);font-si
 .muscleStage .mtop b{float:right;color:var(--acc)}
 @media(max-width:900px){header{padding:8px 14px}h1{font-size:20px}header .sub{display:none}main{padding:0 12px 20px}.card{padding:10px}.score{width:58px;height:58px}.score b{font-size:20px}.muscleStage{top:64px;width:148px;padding:6px 7px 5px}#muscle3d{height:164px}.muscleStage h4{font-size:9px;white-space:nowrap}.muscleStage .mph{white-space:nowrap}.muscleStage .mtop{font-size:10px;line-height:1.4}.muscleStage .mph{font-size:11px}.badge{font-size:11px;max-width:62%}}
 body.mirror video,body.mirror canvas#view{visibility:hidden}
-body.mirror .muscleStage{inset:10px;width:auto;top:64px}
-body.mirror #muscle3d{height:calc(100% - 64px)}
-body.mirror .stage{aspect-ratio:4/3}
+body.mirror .stage{aspect-ratio:3/4;max-height:82vh;margin:auto;width:min(100%,calc(82vh*0.75))}
+body.mirror .muscleStage{inset:0;width:auto;top:0;border:0;border-radius:0;padding:52px 12px 10px;background:transparent;backdrop-filter:none}
+body.mirror #muscle3d{height:calc(100% - 100px)}
+body.mirror .muscleStage .mtop{position:absolute;left:12px;bottom:112px;background:#0d1512cc;border-radius:10px;padding:4px 10px;min-width:150px}
+body.mirror .legend{display:none}
+body.mirror .score{width:58px;height:58px}body.mirror .score b{font-size:20px}
+body.mirror.calibrating .tip{display:none}
+body.calibrating .muscleStage .mtop{display:none}
+.calib{position:absolute;z-index:7;left:10px;right:10px;bottom:10px;background:#0d1512e8;border:1px solid var(--acc);border-radius:16px;padding:10px 12px;display:none}
+body.calibrating .calib{display:block}
+.calib h3{margin:0 0 2px;font-size:17px}.calib p{margin:0 0 6px;color:var(--mut);font-size:13px}
+.calib .steps{display:grid;grid-template-columns:1fr 1fr;gap:8px}.calib .step{display:flex;gap:8px;align-items:center;padding:7px 9px;border:1px solid var(--line);border-radius:12px;font-weight:650;font-size:14px}
+.calib .step .box{width:26px;height:26px;border-radius:50%;border:2px solid var(--mut);display:grid;place-items:center;flex:none;color:#12200f}
+.calib .step.done{border-color:var(--acc)}.calib .step.done .box{background:var(--acc);border-color:var(--acc)}
+.calib button{width:100%;margin-top:8px;font-size:16px;padding:12px}
+.calib button:disabled{opacity:.45;cursor:not-allowed}
 .tip{position:absolute;z-index:6;left:12px;right:12px;bottom:12px;background:#0d1512e6;border:1px solid var(--acc);border-radius:14px;padding:12px 16px;font-size:20px;font-weight:700;text-align:center;display:none}
 body.mirror .tip{display:block}
 .legend{display:flex;gap:16px;color:var(--mut);font-size:13px;margin-top:8px}.dot{display:inline-block;width:10px;height:10px;border-radius:50%;vertical-align:-1px}
 </style><link rel="manifest" href="manifest.webmanifest"><script type="importmap">{"imports":{"three":"./assets/three.module.js","three/addons/":"./assets/"}}</script></head><body>
 <header><div><h1>PRIME <span>COACH</span></h1><div class="sub">Record yourself · compare joint angles · fix one cue at a time</div></div>
-<span class="sub">Squat only · MediaPipe Pose · Booca 3D muscles v6</span></header>
+<span class="sub">Squat only · MediaPipe Pose · Booca 3D muscles v7</span></header>
 <main>
 <section class="card">
 <div class="stage"><video id="video" playsinline muted></video><canvas id="view" width="960" height="720"></canvas>
 <div class="badge" id="status">Demo auto-playing — Booca muscles synced</div>
-<div class="muscleStage" aria-label="Booca muscle animation"><h4>BOOCA MUSCLES</h4><div class="mph" id="mPhase">Bottom</div><div id="muscle3d" aria-label="Booca 3D muscle figure"></div><div class="mtop" id="mTop"></div></div><div class="tip" id="tip">Mirror mode — squat, I will cue you</div><div class="score"><div><b id="score">—</b><br><small>FORM</small></div></div></div>
+<div class="muscleStage" aria-label="Booca muscle animation"><h4>BOOCA MUSCLES</h4><div class="mph" id="mPhase">Bottom</div><div id="muscle3d" aria-label="Booca 3D muscle figure"></div><div class="mtop" id="mTop"></div></div><div class="tip" id="tip">Mirror mode — squat, I will cue you</div><div class="calib" id="calib"><h3>Calibration — does it follow you?</h3><p>Front camera on, your video stays hidden. Step back so your whole body fits, then test:</p><div class="steps"><div class="step" id="calArms"><span class="box"></span>Raise both arms overhead</div><div class="step" id="calSquat"><span class="box"></span>Do one shallow squat</div></div><button class="primary" id="calStart" disabled>✓ It follows me — start</button></div><div class="score"><div><b id="score">—</b><br><small>FORM</small></div></div></div>
 <div class="legend"><span><i class="dot" style="background:#b7f26d"></i> you / demo input</span><span><i class="dot" style="background:#7dd3fc"></i> Booca reference ghost</span><span>Side view works best for squat depth</span></div>
 <div class="progress"><i id="bar"></i></div>
 <div class="controls">
 <button class="primary" id="randomBtn">▶ Random demo motion</button>
 <button id="againBtn">↻ New random</button>
 <button id="camBtn">📷 Start camera</button>
-<button id="mirrorBtn">🪞 Mirror mode (no self-view)</button>
+<button id="mirrorBtn">🪞 Mirror mode (front camera, no self-view)</button>
 <button id="recBtn" disabled>● Record</button>
 <label class="btn">⬆ Upload video<input id="file" type="file" accept="video/*"></label>
 <button id="stopBtn">■ Stop</button>
@@ -90,7 +103,7 @@ body.mirror .tip{display:block}
 <footer>Reference motion & muscle data: <a href="https://github.com/marcohildebrandmh-ops/booca-all-sports">Booca All Sports</a> by Booca, Inc. (booca.org) — data CC BY 4.0, code Apache-2.0; credit Booca. Squat entry adapted: extracted + labels translated. Pose: MediaPipe Pose Landmarker (Apache-2.0). Demo thresholds are heuristics for testing, not coaching/medical standards.</footer>
 <script type="module">
 const $=id=>document.getElementById(id), view=$('view'), ctx=view.getContext('2d'), video=$('video');
-let mode='idle',autoLoop=true, reps=0, repState='up', sessionSaved=false, raf=0, startT=0, demo=null, history=[], stream=null, recorder=null, chunks=[], landmarker=null, lastVideoTime=-1;
+let mode='idle',autoLoop=true,calibrating=false,calib={arms:false,squat:false}, reps=0, repState='up', sessionSaved=false, raf=0, startT=0, demo=null, history=[], stream=null, recorder=null, chunks=[], landmarker=null, lastVideoTime=-1;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t;
 function angle(a,b,c){const v1=[a.x-b.x,a.y-b.y],v2=[c.x-b.x,c.y-b.y];const d=(v1[0]*v2[0]+v1[1]*v2[1])/(Math.hypot(...v1)*Math.hypot(...v2)||1);return Math.acos(clamp(d,-1,1))*180/Math.PI}
 // Landmark indices (MediaPipe): 11/12 shoulders,23/24 hips,25/26 knees,27/28 ankles,29/30 heels,31/32 toes,0 nose,13/14 elbows,15/16 wrists
@@ -191,7 +204,7 @@ function drawMuscleFigure(m){
  const ph=curPhase, src=booca?Object.fromEntries(Object.entries(booca.phasen[ph].werte).map(([k,v])=>[k,(v[0]+v[1])/2])):FALLBACK_ACT[ph];
  for(const k in curAct)curAct[k]+=((src[k]??curAct[k])-curAct[k])*.18;
  let p=m?clamp((168-m.knee)/78,0,1):.85; const qd=new URLSearchParams(location.search).get('depth'); if(qd!=null)p=clamp(parseFloat(qd),0,1);
- window.__prime={...(window.__prime||{}),depth:p,act:{...curAct},phase:ph,mirror:mode=='mirror',pose:window.__poseData||null};
+ window.__prime={...(window.__prime||{}),depth:p,act:{...curAct},phase:ph,mirror:mode=='mirror',calibrating,pose:window.__poseData||null};
  $('mPhase').textContent=PHASE_EN[ph].split(' (')[0]+' · '+Math.round(p*100)+'%';
  const top=[['quadrizeps','Quadriceps'],['strecker','Back ext.'],['gluteus','Glutes']];
  $('mTop').innerHTML=top.map(([k,n])=>`<div>${n}<b>${Math.round(curAct[k])}%</b></div>`).join('');
@@ -243,7 +256,15 @@ function playDemo(newRandom=false){
  raf=requestAnimationFrame(tick);
 }
 function dir3(a,b){const v=[b.x-a.x,-(b.y-a.y),-((b.z||0)-(a.z||0))*1.4];const n=Math.hypot(...v)||1;return v.map(x=>x/n)}
-function poseData(lm,m){return{trunk:m.trunk,arms:{Left:[dir3(lm[11],lm[13]),dir3(lm[13],lm[15])],Right:[dir3(lm[12],lm[14]),dir3(lm[14],lm[16])]}}}
+function poseData(lm,m,flipX=false){const d=(a,b)=>{const v=dir3(a,b);if(flipX)v[0]=-v[0];return v};return{trunk:m.trunk,arms:{Left:[d(lm[11],lm[13]),d(lm[13],lm[15])],Right:[d(lm[12],lm[14]),d(lm[14],lm[16])]}}}
+function updateCalib(lm,m){
+ if(lm[15].y<lm[11].y-.04&&lm[16].y<lm[12].y-.04)calib.arms=true;
+ if(m.knee<148||m.depth>.28)calib.squat=true;
+ for(const[k,id]of[['arms','calArms'],['squat','calSquat']]){const el=$(id);el.classList.toggle('done',calib[k]);el.querySelector('.box').textContent=calib[k]?'✓':''}
+ $('calStart').disabled=!(calib.arms&&calib.squat);
+ $('status').textContent=calib.arms&&calib.squat?'Calibration passed — tap start':'Calibrating · front camera · '+(calib.arms?'arms ✓':'raise both arms')+' · '+(calib.squat?'squat ✓':'shallow squat');
+}
+function beginMirror(){calibrating=false;document.body.classList.remove('calibrating');history=[];reps=0;repState='up';sessionSaved=false;$('tip').textContent='Mirror mode — squat, I will cue you';$('status').textContent='Mirror mode — you are the Booca figure, video hidden'}
 let tipT=0;
 function liveTip(m){
  const now=performance.now();if(now-tipT<700)return;tipT=now;
@@ -275,8 +296,8 @@ async function analyzeVideoLoop(){
    const res=lmkr.detectForVideo(video,performance.now());
    ctx.clearRect(0,0,960,720);
    if(res.landmarks?.[0]){const lm=res.landmarks[0];const m=analyze(lm,video.currentTime,2);history.push(m);if(history.length>900)history.shift();
-    window.__poseData=poseData(lm,m);
-    if(mode!='mirror')drawSkeleton(lm,'#b7f26d',7);updatePanel(m);if(mode=='mirror')liveTip(m);if(m.knee<110&&repState=='up')repState='down';if(m.knee>155&&repState=='down'){repState='up';reps++;sessionSaved=false;finish(history.slice(-240),mode)}else finish(history.slice(-240));$('status').dataset.reps=reps;$('status').textContent=(mode=='mirror'?'Mirror':mode=='camera'?'Camera':'Upload')+' · pose tracked · reps '+reps+' · side view best';
+    window.__poseData=poseData(lm,m,mode=='mirror');
+    if(mode!='mirror')drawSkeleton(lm,'#b7f26d',7);updatePanel(m);if(calibrating){updateCalib(lm,m)}else if(mode=='mirror')liveTip(m);if(!calibrating&&m.knee<110&&repState=='up')repState='down';if(!calibrating&&m.knee>155&&repState=='down'){repState='up';reps++;sessionSaved=false;finish(history.slice(-240),mode)}else finish(history.slice(-240));$('status').dataset.reps=reps;if(!calibrating)$('status').textContent=(mode=='mirror'?'Mirror · front camera':mode=='camera'?'Camera':'Upload')+' · pose tracked · reps '+reps;
    }else $('status').textContent='No pose found — step back, full body in frame';
   }
  }catch(e){$('status').textContent='Pose model failed to load (needs internet first time): '+e.message;return}
@@ -284,12 +305,14 @@ async function analyzeVideoLoop(){
 }
 async function startCamera(mirror=false){
  stopAll(false);mode=mirror?'mirror':'camera';document.body.classList.toggle('mirror',mirror);history=[];reps=0;repState='up';sessionSaved=false;
- try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false});
-  video.srcObject=stream;await video.play();$('recBtn').disabled=false;$('status').textContent=mirror?'Mirror mode — you are the Booca figure, video hidden':'Camera on — squat side-on';if(mirror)$('tip').textContent='Mirror mode — squat, I will cue you';analyzeVideoLoop();
- }catch(e){$('status').textContent='Camera blocked: '+e.message}
+ calibrating=mirror;calib={arms:false,squat:false};document.body.classList.toggle('calibrating',mirror);
+ if(mirror){for(const id of['calArms','calSquat']){$(id).classList.remove('done');$(id).querySelector('.box').textContent=''}$('calStart').disabled=true}
+ try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:mirror?'user':'environment'},audio:false});
+  video.srcObject=stream;await video.play();$('recBtn').disabled=false;$('status').textContent=mirror?'Calibrating · front camera · raise both arms':'Camera on — squat side-on';analyzeVideoLoop();
+ }catch(e){calibrating=false;document.body.classList.remove('calibrating');$('status').textContent='Camera blocked: '+e.message}
 }
 function stopAll(clear=true){
- cancelAnimationFrame(raf);mode='idle';document.body.classList.remove('mirror');window.__poseData=null;
+ cancelAnimationFrame(raf);mode='idle';calibrating=false;document.body.classList.remove('mirror','calibrating');window.__poseData=null;
  if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
  if(recorder&&recorder.state!='inactive')recorder.stop();
  video.pause();video.removeAttribute('src');video.srcObject=null;$('recBtn').disabled=true;$('bar').style.width='0';
@@ -299,6 +322,7 @@ $('randomBtn').onclick=()=>{autoLoop=false;playDemo(false)};
 $('againBtn').onclick=()=>{autoLoop=false;playDemo(true)};
 $('camBtn').onclick=()=>{autoLoop=false;startCamera(false)};
 $('mirrorBtn').onclick=()=>{autoLoop=false;startCamera(true)};
+$('calStart').onclick=()=>beginMirror();
 $('stopBtn').onclick=()=>{autoLoop=false;stopAll(true)};
 $('file').onchange=e=>{const f=e.target.files[0];if(!f)return;stopAll(false);mode='upload';history=[];reps=0;repState='up';sessionSaved=false;
  autoLoop=false;video.src=URL.createObjectURL(f);video.loop=true;video.play();$('status').textContent='Upload: '+f.name;analyzeVideoLoop()};
@@ -310,12 +334,12 @@ $('recBtn').onclick=()=>{
  recorder.start();$('recBtn').textContent='■ Stop & download';};
 // initial still frame so screenshot/first paint shows the idea
 demo=randomParams();const lm0=synthetic(demo,.85);render(lm0,referencePose(.85),analyze(lm0,0,demo.tempo));
-const q=new URLSearchParams(location.search); if(q.get('view'))window.__prime={...(window.__prime||{}),view:q.get('view')}; if(q.has('mirror'))document.body.classList.add('mirror');
+const q=new URLSearchParams(location.search); if(q.get('view'))window.__prime={...(window.__prime||{}),view:q.get('view')}; if(q.has('mirror')){document.body.classList.add('mirror');mode='mirror';$('status').textContent='Mirror · front camera · pose tracked';$('tip').textContent='Good depth — drive through heels to stand'} if(q.has('calibrate')){document.body.classList.add('mirror','calibrating');mode='mirror';calibrating=true;if(q.get('calibrate')=='done'){calib={arms:true,squat:true};for(const id of['calArms','calSquat']){$(id).classList.add('done');$(id).querySelector('.box').textContent='✓'}$('calStart').disabled=false}$('status').textContent='Calibrating · front camera · raise both arms'}
 if(q.has('still')){demo={name:'excess trunk lean',depth:.95,lean:58,valgus:0,tempo:2.2};
  const samples=[];for(let i=0;i<=40;i++){const pp=Math.sin(i/40*Math.PI);samples.push(analyze(synthetic(demo,pp),i/10,demo.tempo))}
  const lmB=synthetic(demo,1);render(lmB,referencePose(1),analyze(lmB,2,demo.tempo));finish(samples);
  $('status').textContent='Demo done: excess trunk lean — press New random';$('bar').style.width='100%';}
-else playDemo(true); // autoplay: muscle animation visible immediately, loops until user acts
+else if(!q.has('calibrate')&&!q.has('mirror'))playDemo(true); // autoplay: muscle animation visible immediately, loops until user acts
 renderHistory();$('clearHist').onclick=()=>{localStorage.removeItem('prime-coach-history');renderHistory()};
-if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js?v=6').catch(()=>{});
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js?v=7').catch(()=>{});
 </script><script type="module" src="booca3d.js"></script></body></html>
