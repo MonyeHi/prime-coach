@@ -75,6 +75,7 @@ new GLTFLoader().load('assets/muskel.glb', gltf => {
 
 const B = n => bones['m_' + n];
 let depth = 0.85, shown = 0.85;
+const smoothDir = {}; let smoothLean = null;
 // Aim a bone so the direction to its child matches a WORLD-space target
 // direction. Euler guessing on this rig produced asymmetric arms (one
 // forward, one across the body); quaternion aiming is exact and symmetric.
@@ -94,9 +95,11 @@ function pose(p, mirror) {
   hips.position.set(0, 1.002 - 0.40 * p, -0.018 - 0.20 * p);
   // Trunk: normal squat reference (Booca Kniebeuge, thighs horizontal at
   // bottom) leans ~35-40° total; mirror mode uses the user's real lean.
-  const lean = mirror && typeof mirror.trunk === 'number'
+  let lean = mirror && typeof mirror.trunk === 'number'
     ? THREE.MathUtils.clamp(mirror.trunk, 0, 70) * Math.PI / 180
     : 0.66 * p;
+  smoothLean = smoothLean == null ? lean : smoothLean + (lean - smoothLean) * 0.25;
+  lean = smoothLean;
   hips.rotation.set(lean * 0.52, 0, 0);
   B('Spine').rotation.set(lean * 0.22, 0, 0);
   B('Spine1').rotation.set(lean * 0.16, 0, 0);
@@ -123,8 +126,14 @@ function pose(p, mirror) {
       upper = new THREE.Vector3(out * 0.10, -1 + 0.92 * p, 0.95 * p);
       lower = new THREE.Vector3(out * 0.08, -1 + 0.97 * p, 1.0 * p);
     }
-    aim(arm, fore, upper);
-    aim(fore, hand, lower);
+    // Direction smoothing: EMA + renormalize, so landmark jitter doesn't
+    // make the arms flash between poses. Fast deliberate moves still pass.
+    const sm = smoothDir[s] || (smoothDir[s] = { u: upper.clone(), l: lower.clone() });
+    const aU = sm.u.angleTo(upper) > 0.5 ? 0.55 : 0.30;
+    const aL = sm.l.angleTo(lower) > 0.5 ? 0.55 : 0.30;
+    sm.u.lerp(upper, aU).normalize(); sm.l.lerp(lower, aL).normalize();
+    aim(arm, fore, sm.u);
+    aim(fore, hand, sm.l);
   }
 }
 function tick() {
@@ -132,14 +141,14 @@ function tick() {
   const t = window.__prime || {};
   if (typeof t.depth === 'number') depth = t.depth;
   if (t.act) { // % of max -> 0..1, smoothed
-    const set = (u, v) => { if (typeof v === 'number') u.value += (v / 100 - u.value) * 0.12; };
+    const set = (u, v) => { if (typeof v === 'number') u.value += (v / 100 - u.value) * 0.07; };
     set(heat.quad, t.act.quadrizeps); set(heat.ham, t.act.hamstrings); set(heat.glute, t.act.gluteus);
     set(heat.calf, t.act.wade); set(heat.back, t.act.strecker); set(heat.abs, t.act.bauch);
   }
-  shown += (depth - shown) * 0.18;
+  shown += (depth - shown) * (Math.abs(depth - shown) > 0.25 ? 0.30 : 0.15);
   if (t.view === 'front') { camera.position.set(0, 1.05, 3.4); camera.lookAt(0, 0.82, 0); }
   else if (t.view === 'side') { camera.position.set(3.4, 1.0, 0.15); camera.lookAt(0, 0.78, 0); }
-  else if (t.mirror && t.calibrating) { camera.position.set(0.7, 1.05, 3.0); camera.lookAt(0, 0.52, 0); } // figure raised above calibration panel
+  else if (t.mirror && t.calibrating) { camera.position.set(0.7, 1.1, 3.7); camera.lookAt(0, 0.42, 0); } // figure raised above calibration panel, head in frame
   else if (t.mirror) { camera.position.set(0.9, 1.2, 3.2); camera.lookAt(0, 0.82, 0); }
   else { camera.position.set(1.55, 1.25, 2.9); camera.lookAt(0, 0.82, 0); }
   pose(shown, t.mirror ? t.pose : null);

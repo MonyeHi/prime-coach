@@ -1,6 +1,6 @@
 # Prime Coach
 
-Prime Coach — squat-only form MVP. Camera / record / upload analysed on-device with MediaPipe Pose Landmarker Lite (tasks-vision WASM, GPU delegate, VIDEO mode). Random demo motion is synthetic test input through the same landmark -> angle -> cue pipeline. History in localStorage. Offline after first load via service worker cache (app + model/WASM runtime-cached).
+Prime Coach — squat-only form MVP. Camera / record / upload analysed on-device with MediaPipe Pose Landmarker Full (best realtime model; auto-falls back to Lite if inference can't sustain ~20fps) (tasks-vision WASM, GPU delegate, VIDEO mode). Mirror mode (front camera, no self-view): your pose drives the Booca figure as a true mirror (left/right swapped), calibration checks whole body in frame + arms overhead + shallow squat, and holding both hands together overhead starts/stops — no tapping. Landmarks, arm directions, phase (hysteresis + dwell) and cues are smoothed/debounced against flicker. Random demo motion is synthetic test input through the same landmark -> angle -> cue pipeline. History in localStorage. Offline after first load via service worker cache (app + model/WASM runtime-cached).
 
 ## Booca reference
 
