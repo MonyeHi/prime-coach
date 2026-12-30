@@ -27,6 +27,7 @@ ul{padding-left:20px}li{margin:8px 0}.cue{border-left:4px solid var(--warn);back
 .cue.good{border-color:var(--acc)}.cue.bad{border-color:var(--bad)}
 canvas#chart{width:100%;height:150px;background:#0a100d;border-radius:12px}
 footer{max-width:1280px;margin:auto;padding:0 22px 30px;color:var(--mut);font-size:13px}a{color:var(--acc)}
+.muscle{display:grid;grid-template-columns:118px 1fr 44px;gap:8px;align-items:center;margin:7px 0;font-size:13px}.muscle .track{height:10px;background:#0a100d;border-radius:99px;overflow:hidden}.muscle .fill{height:100%;background:linear-gradient(90deg,#7dd3fc,#b7f26d);transition:width .25s}.tag{font-size:11px;border:1px solid var(--line);border-radius:99px;padding:1px 7px;color:var(--mut)}.tag.meas{color:var(--acc);border-color:var(--acc)}
 .legend{display:flex;gap:16px;color:var(--mut);font-size:13px;margin-top:8px}.dot{display:inline-block;width:10px;height:10px;border-radius:50%;vertical-align:-1px}
 </style><link rel="manifest" href="manifest.webmanifest"></head><body>
 <header><div><h1>PRIME <span>COACH</span></h1><div class="sub">Record yourself · compare joint angles · fix one cue at a time</div></div>
@@ -35,7 +36,7 @@ footer{max-width:1280px;margin:auto;padding:0 22px 30px;color:var(--mut);font-si
 <section class="card">
 <div class="stage"><video id="video" playsinline muted></video><canvas id="view" width="960" height="720"></canvas>
 <div class="badge" id="status">Random demo ready — press play</div><div class="score"><div><b id="score">—</b><br><small>FORM</small></div></div></div>
-<div class="legend"><span><i class="dot" style="background:#b7f26d"></i> you / demo input</span><span><i class="dot" style="background:#7dd3fc"></i> reference ghost</span><span>Side view works best for squat depth</span></div>
+<div class="legend"><span><i class="dot" style="background:#b7f26d"></i> you / demo input</span><span><i class="dot" style="background:#7dd3fc"></i> Booca reference ghost</span><span>Side view works best for squat depth</span></div>
 <div class="progress"><i id="bar"></i></div>
 <div class="controls">
 <button class="primary" id="randomBtn">▶ Random demo motion</button>
@@ -59,13 +60,19 @@ footer{max-width:1280px;margin:auto;padding:0 22px 30px;color:var(--mut);font-si
 <h3>Cues</h3><div id="cues"><div class="cue">Press <b>Random demo motion</b> — no recording needed to test.</div></div>
 <h3>Knee angle over time</h3><canvas id="chart" width="520" height="150"></canvas>
 </div>
+<div class="card" style="margin-top:18px"><h3 style="margin-top:0">Booca reference — Kniebeuge (squat)</h3>
+<div class="sub" id="boocaPhase">Loading Booca data…</div>
+<div id="boocaMuscles" style="margin-top:10px"></div>
+<div class="sub" id="boocaCompare" style="margin-top:10px"></div>
+<h4>Booca technique faults to watch</h4><ul id="boocaFaults" class="sub"></ul>
+<p class="sub">Muscle values are Booca's per-phase % of max strength for the reference motion — <b>not</b> measured from your body (that needs EMG). <span class="tag meas">measured</span> = backed by studies in Booca data, <span class="tag">partial</span> = partly backed, unmarked = calculated. Data: <a href="https://github.com/marcohildebrandmh-ops/booca-all-sports">Booca All Sports</a> by Booca, Inc. (booca.org), CC BY 4.0, adapted (squat entry extracted, labels translated).</p></div>
 <div class="card" style="margin-top:18px"><h3 style="margin-top:0">History (this device)</h3><div id="hist" class="sub">No sessions yet.</div><div class="controls"><button id="clearHist">Clear history</button></div></div>
 <div class="card" style="margin-top:18px"><h3 style="margin-top:0">What this can / cannot know</h3>
 <ul><li><b>Can:</b> joint angles, depth, tempo, left/right symmetry from pose landmarks.</li>
 <li><b>Cannot:</b> true muscle engagement — that needs EMG. Muscle hints here are inference only.</li>
 <li>Not medical advice. Stop if anything hurts.</li></ul></div>
 </aside></main>
-<footer>Reference-motion idea inspired by <a href="https://github.com/marcohildebrandmh-ops/booca-all-sports">Booca All Sports</a> (Apache-2.0) — credit Booca. Pose: MediaPipe Pose Landmarker (Apache-2.0). Demo thresholds are heuristics for testing, not coaching/medical standards.</footer>
+<footer>Reference motion & muscle data: <a href="https://github.com/marcohildebrandmh-ops/booca-all-sports">Booca All Sports</a> by Booca, Inc. (booca.org) — data CC BY 4.0, code Apache-2.0; credit Booca. Squat entry adapted: extracted + labels translated. Pose: MediaPipe Pose Landmarker (Apache-2.0). Demo thresholds are heuristics for testing, not coaching/medical standards.</footer>
 <script type="module">
 const $=id=>document.getElementById(id), view=$('view'), ctx=view.getContext('2d'), video=$('video');
 let mode='idle', reps=0, repState='up', sessionSaved=false, raf=0, startT=0, demo=null, history=[], stream=null, recorder=null, chunks=[], landmarker=null, lastVideoTime=-1;
@@ -134,11 +141,36 @@ function render(lm,ref,metrics){
  if(lm)drawSkeleton(lm,'#b7f26d',8,false);
  if(metrics)updatePanel(metrics);
 }
+const MUSCLE_EN={quadrizeps:'Quadriceps',strecker:'Back extensors',gluteus:'Glutes',hamstrings:'Hamstrings',adduktoren:'Adductors',wade:'Calves',trapez:'Trapezius',nacken:'Neck',bauch:'Abs',schraeg:'Obliques',glut_med:'Glute med',hueftbeuger:'Hip flexors',schienbein:'Shins',latissimus:'Lats',brust:'Chest',delta_v:'Front delts',delta_s:'Side delts',delta_h:'Rear delts',bizeps:'Biceps',trizeps:'Triceps',hals:'Throat',rotatoren:'Rotator cuff',serratus:'Serratus',unterarm_b:'Forearm flexors',unterarm_s:'Forearm extensors'};
+const PHASE_EN={ab:'Lowering (Ab)',unten:'Bottom (Unten)',auf:'Rising (Auf)',oben:'Top (Oben)'};
+let booca=null,prevKnee=null,curPhase='oben',lastM=null;
+fetch('booca-squat.json').then(r=>r.json()).then(d=>{booca=d;
+ $('boocaFaults').innerHTML='<li>Knees cave inward instead of staying over the toes.</li><li>Lower back rounds at the deepest point.</li><li>Heels lift, weight shifts onto the toes.</li>';
+ if(lastM){prevKnee=null;updateBooca(lastM)}else updateBooca(null);}).catch(()=>{$('boocaPhase').textContent='Booca data failed to load.'});
+function phaseOf(m){
+ if(!m)return curPhase;
+ const vel=prevKnee==null?0:m.knee-prevKnee; prevKnee=m.knee;
+ if(m.knee>150)curPhase='oben'; else if(m.knee<100&&Math.abs(vel)<2.5)curPhase='unten';
+ else if(vel<-1.2)curPhase='ab'; else if(vel>1.2)curPhase='auf';
+ return curPhase;
+}
+function updateBooca(m){
+ if(!booca)return;
+ const ph=phaseOf(m), P=booca.phasen[ph];
+ $('boocaPhase').innerHTML='<b>'+PHASE_EN[ph]+'</b> — Booca: '+({ab:'hips and knees bend slowly; front thigh brakes the weight, back stays braced.',unten:'thighs horizontal; thighs, glutes and back extensors catch the load and reverse it.',auf:'front thigh and glutes press body and bar upward.',oben:'standing upright; legs briefly rest, trunk holds the bar.'}[ph]);
+ const top=Object.entries(P.werte).sort((a,b)=>Math.max(...b[1])-Math.max(...a[1])).slice(0,7);
+ $('boocaMuscles').innerHTML=top.map(([k,v])=>{const val=Math.round((v[0]+v[1])/2);
+  const tag=booca.gemessen.includes(k+':'+ph)?'<span class="tag meas">measured</span>':booca.teilweise.includes(k+':'+ph)?'<span class="tag">partial</span>':'';
+  return '<div class="muscle"><span>'+(MUSCLE_EN[k]||k)+' '+tag+'</span><span class="track"><span class="fill" style="display:block;width:'+val+'%"></span></span><b>'+val+'%</b></div>'}).join('');
+ if(m){const target={oben:170,ab:120,unten:90,auf:120}[ph];
+  $('boocaCompare').innerHTML='You vs Booca phase: knee <b>'+m.knee.toFixed(0)+'°</b> (Booca '+ph+' ≈ '+target+'°, Δ '+(m.knee-target>=0?'+':'')+(m.knee-target).toFixed(0)+'°) · hip <b>'+m.hip.toFixed(0)+'°</b> · trunk lean <b>'+m.trunk.toFixed(0)+'°</b>. Bottom target: thighs horizontal (knee ≈90°).';}
+}
 function fmt(v,u='°'){return v==null||isNaN(v)?'—':v.toFixed(0)+u}
 function updatePanel(m){
  $('mKnee').textContent=fmt(m.knee);$('mHip').textContent=fmt(m.hip);$('mTrunk').textContent=fmt(m.trunk);
  $('mDepth').textContent=Math.round(m.depth*100)+'%';$('mTrack').textContent=m.trackErr.toFixed(1);
  $('mTempo').textContent=m.tempoDown?m.tempoDown.toFixed(1)+'s':'—';
+ lastM=m;updateBooca(m);
 }
 function saveHistory(r,source){try{const h=JSON.parse(localStorage.getItem('prime-coach-history')||'[]');h.unshift({at:new Date().toISOString(),score:r.score,reps,source,minKnee:Math.round(r.minKnee||0),maxTrunk:Math.round(r.maxTrunk||0),cue:r.cues[0]?.text||''});localStorage.setItem('prime-coach-history',JSON.stringify(h.slice(0,50)));renderHistory()}catch(e){}}
 function renderHistory(){try{const h=JSON.parse(localStorage.getItem('prime-coach-history')||'[]');$('hist').innerHTML=h.length?h.slice(0,8).map(x=>`<div>${new Date(x.at).toLocaleString()} · <b>${x.score}</b> · ${x.reps} rep(s) · ${x.source}<br><small>${x.cue}</small></div>`).join('<hr style="border-color:#2a3d33">'):'No sessions yet.'}catch(e){}}
