@@ -1,5 +1,5 @@
-const C='prime-coach-v3';
-self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(['./','./index.html','./manifest.webmanifest','./booca-squat.json'])).then(()=>self.skipWaiting())));
+const C='prime-coach-v4';
+self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(['./','./index.html','./manifest.webmanifest','./booca-squat.json','./booca3d.js','./assets/muskel.glb','./assets/muskel_c.webp','./assets/muskel_n.webp','./assets/three.module.js','./assets/loaders/GLTFLoader.js','./assets/utils/BufferGeometryUtils.js'])).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{
   const isPage=e.request.mode==='navigate'||e.request.url.endsWith('/')||e.request.url.includes('index.html');

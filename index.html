@@ -28,22 +28,22 @@ ul{padding-left:20px}li{margin:8px 0}.cue{border-left:4px solid var(--warn);back
 canvas#chart{width:100%;height:150px;background:#0a100d;border-radius:12px}
 footer{max-width:1280px;margin:auto;padding:0 22px 30px;color:var(--mut);font-size:13px}a{color:var(--acc)}
 .muscle{display:grid;grid-template-columns:118px 1fr 44px;gap:8px;align-items:center;margin:7px 0;font-size:13px}.muscle .track{height:10px;background:#0a100d;border-radius:99px;overflow:hidden}.muscle .fill{height:100%;background:linear-gradient(90deg,#7dd3fc,#b7f26d);transition:width .25s}.tag{font-size:11px;border:1px solid var(--line);border-radius:99px;padding:1px 7px;color:var(--mut)}.tag.meas{color:var(--acc);border-color:var(--acc)}
-.muscleStage{position:absolute;z-index:4;right:10px;top:96px;width:124px;background:#0d1512cc;border:1px solid #b7f26d55;border-radius:14px;padding:7px 8px 6px;backdrop-filter:blur(3px)}
+.muscleStage{position:absolute;z-index:4;right:10px;top:96px;width:196px;background:#0d1512cc;border:1px solid #b7f26d55;border-radius:14px;padding:7px 8px 6px;backdrop-filter:blur(3px)}
 .muscleStage h4{margin:0;font-size:10px;letter-spacing:.12em;color:var(--acc)}
 .muscleStage .mph{font-size:12px;font-weight:700;margin:1px 0 2px}
-.muscleStage canvas{width:100%;height:138px;display:block}
+#muscle3d{width:100%;height:300px;border-radius:10px;overflow:hidden}#muscle3d canvas{display:block}
 .muscleStage .mtop{font-size:11px;line-height:1.5;color:var(--ink)}
 .muscleStage .mtop b{float:right;color:var(--acc)}
-@media(max-width:900px){header{padding:8px 14px}h1{font-size:20px}header .sub{display:none}main{padding:0 12px 20px}.card{padding:10px}.score{width:58px;height:58px}.score b{font-size:20px}.muscleStage{top:72px;width:104px;padding:6px 7px 5px}.muscleStage canvas{height:78px}.muscleStage h4{font-size:9px;white-space:nowrap}.muscleStage .mph{white-space:nowrap}.muscleStage .mtop{font-size:10px;line-height:1.4}.muscleStage .mph{font-size:11px}.badge{font-size:11px;max-width:62%}}
+@media(max-width:900px){header{padding:8px 14px}h1{font-size:20px}header .sub{display:none}main{padding:0 12px 20px}.card{padding:10px}.score{width:58px;height:58px}.score b{font-size:20px}.muscleStage{top:64px;width:148px;padding:6px 7px 5px}#muscle3d{height:164px}.muscleStage h4{font-size:9px;white-space:nowrap}.muscleStage .mph{white-space:nowrap}.muscleStage .mtop{font-size:10px;line-height:1.4}.muscleStage .mph{font-size:11px}.badge{font-size:11px;max-width:62%}}
 .legend{display:flex;gap:16px;color:var(--mut);font-size:13px;margin-top:8px}.dot{display:inline-block;width:10px;height:10px;border-radius:50%;vertical-align:-1px}
-</style><link rel="manifest" href="manifest.webmanifest"></head><body>
+</style><link rel="manifest" href="manifest.webmanifest"><script type="importmap">{"imports":{"three":"./assets/three.module.js","three/addons/":"./assets/"}}</script></head><body>
 <header><div><h1>PRIME <span>COACH</span></h1><div class="sub">Record yourself · compare joint angles · fix one cue at a time</div></div>
-<span class="sub">Squat only · MediaPipe Pose · Booca muscles v3</span></header>
+<span class="sub">Squat only · MediaPipe Pose · Booca 3D muscles v4</span></header>
 <main>
 <section class="card">
 <div class="stage"><video id="video" playsinline muted></video><canvas id="view" width="960" height="720"></canvas>
 <div class="badge" id="status">Demo auto-playing — Booca muscles synced</div>
-<div class="muscleStage" aria-label="Booca muscle animation"><h4>BOOCA MUSCLES</h4><div class="mph" id="mPhase">Bottom</div><canvas id="muscleFig" width="216" height="276"></canvas><div class="mtop" id="mTop"></div></div><div class="score"><div><b id="score">—</b><br><small>FORM</small></div></div></div>
+<div class="muscleStage" aria-label="Booca muscle animation"><h4>BOOCA MUSCLES</h4><div class="mph" id="mPhase">Bottom</div><div id="muscle3d" aria-label="Booca 3D muscle figure"></div><div class="mtop" id="mTop"></div></div><div class="score"><div><b id="score">—</b><br><small>FORM</small></div></div></div>
 <div class="legend"><span><i class="dot" style="background:#b7f26d"></i> you / demo input</span><span><i class="dot" style="background:#7dd3fc"></i> Booca reference ghost</span><span>Side view works best for squat depth</span></div>
 <div class="progress"><i id="bar"></i></div>
 <div class="controls">
@@ -73,7 +73,7 @@ footer{max-width:1280px;margin:auto;padding:0 22px 30px;color:var(--mut);font-si
 <div id="boocaMuscles" style="margin-top:10px"></div>
 <div class="sub" id="boocaCompare" style="margin-top:10px"></div>
 <h4>Booca technique faults to watch</h4><ul id="boocaFaults" class="sub"></ul>
-<p class="sub">Muscle values are Booca's per-phase % of max strength for the reference motion — <b>not</b> measured from your body (that needs EMG). <span class="tag meas">measured</span> = backed by studies in Booca data, <span class="tag">partial</span> = partly backed, unmarked = calculated. Data: <a href="https://github.com/marcohildebrandmh-ops/booca-all-sports">Booca All Sports</a> by Booca, Inc. (booca.org), CC BY 4.0, adapted (squat entry extracted, labels translated).</p></div>
+<p class="sub">Muscle values are Booca's per-phase % of max strength for the reference motion — <b>not</b> measured from your body (that needs EMG). <span class="tag meas">measured</span> = backed by studies in Booca data, <span class="tag">partial</span> = partly backed, unmarked = calculated. Data & 3D muscle model/textures: <a href="https://github.com/marcohildebrandmh-ops/booca-all-sports">Booca All Sports</a> by Booca, Inc. (booca.org), CC BY 4.0, adapted (squat entry extracted, labels translated, figure posed by your depth).</p></div>
 <div class="card" style="margin-top:18px"><h3 style="margin-top:0">History (this device)</h3><div id="hist" class="sub">No sessions yet.</div><div class="controls"><button id="clearHist">Clear history</button></div></div>
 <div class="card" style="margin-top:18px"><h3 style="margin-top:0">What this can / cannot know</h3>
 <ul><li><b>Can:</b> joint angles, depth, tempo, left/right symmetry from pose landmarks.</li>
@@ -181,35 +181,10 @@ auf:{quadrizeps:75,strecker:60,gluteus:44,hamstrings:26,wade:30,trapez:30,bauch:
 let curAct={...FALLBACK_ACT.unten};
 const heat=v=>`hsl(${215-clamp(v,0,85)/85*215} 90% ${34+clamp(v,0,85)/85*24}%)`;
 function drawMuscleFigure(m){
- const c=$('muscleFig');if(!c)return;const x=c.getContext('2d'),W=c.width,H=c.height;
  const ph=curPhase, src=booca?Object.fromEntries(Object.entries(booca.phasen[ph].werte).map(([k,v])=>[k,(v[0]+v[1])/2])):FALLBACK_ACT[ph];
- for(const k in curAct)curAct[k]+=((src[k]??curAct[k])-curAct[k])*.18; // smooth phase transitions
- const p=m?clamp((168-m.knee)/78,0,1):.85; // squat depth 0 stand -> 1 bottom
- // side-view figure facing left, pose morphs with depth
- const hip=[118+34*p,128+42*p], sh=[hip[0]-58*p-6,hip[1]-78+22*p], knee=[104-14*p,196+8*p], ank=[116,252], toe=[88,256];
- const head=[sh[0]-8,sh[1]-26], wrist=[sh[0]-52,sh[1]+16];
- x.clearRect(0,0,W,H);
- x.strokeStyle='#ffffff22';x.lineWidth=2;x.beginPath();x.moveTo(14,258);x.lineTo(W-10,258);x.stroke();
- const seg=(a,b,color,w)=>{x.strokeStyle=color;x.lineWidth=w;x.lineCap='round';x.beginPath();x.moveTo(a[0],a[1]);x.lineTo(b[0],b[1]);x.stroke()};
- const off=(a,b,d)=>{const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1;return[[a[0]-dy/L*d,a[1]+dx/L*d],[b[0]-dy/L*d,b[1]+dx/L*d]]};
- // far leg (dim)
- seg([hip[0]+10,hip[1]+3],[knee[0]+10,knee[1]+3],'#3d5a4a',13);seg([knee[0]+10,knee[1]+3],[ank[0]+10,ank[1]],'#3d5a4a',10);
- // trunk: back extensors (rear) + abs (front)
- let[a1,b1]=off(hip,sh,9);seg(a1,b1,heat(curAct.strecker),17);
- let[a2,b2]=off(hip,sh,-9);seg(a2,b2,heat(curAct.bauch+18),11);
- // thigh: quadriceps front, hamstrings rear
- let[q1,q2]=off(hip,knee,-10);seg(q1,q2,heat(curAct.quadrizeps),20);
- let[h1,h2]=off(hip,knee,10);seg(h1,h2,heat(curAct.hamstrings),14);
- // glute
- x.fillStyle=heat(curAct.gluteus);x.beginPath();x.arc(hip[0]+10,hip[1]-2,15+curAct.gluteus*.08,0,7);x.fill();
- // calf + shin
- let[c1,c2]=off(knee,ank,8);seg(c1,c2,heat(curAct.wade),14);
- let[s1,s2]=off(knee,ank,-7);seg(s1,s2,heat(curAct.schienbein??20),8);
- seg(ank,toe,'#cfe3d6',7);
- // arm + traps + head
- seg(sh,wrist,'#8fb3a0',10);
- x.fillStyle=heat(curAct.trapez);x.beginPath();x.arc(sh[0]+4,sh[1]-4,11,0,7);x.fill();
- x.fillStyle='#e8d8c8';x.beginPath();x.arc(head[0],head[1],15,0,7);x.fill();
+ for(const k in curAct)curAct[k]+=((src[k]??curAct[k])-curAct[k])*.18;
+ const p=m?clamp((168-m.knee)/78,0,1):.85;
+ window.__prime={depth:p,act:{...curAct},phase:ph};
  $('mPhase').textContent=PHASE_EN[ph].split(' (')[0]+' · '+Math.round(p*100)+'%';
  const top=[['quadrizeps','Quadriceps'],['strecker','Back ext.'],['gluteus','Glutes']];
  $('mTop').innerHTML=top.map(([k,n])=>`<div>${n}<b>${Math.round(curAct[k])}%</b></div>`).join('');
@@ -319,5 +294,5 @@ if(q.has('still')){demo={name:'excess trunk lean',depth:.95,lean:58,valgus:0,tem
  $('status').textContent='Demo done: excess trunk lean — press New random';$('bar').style.width='100%';}
 else playDemo(true); // autoplay: muscle animation visible immediately, loops until user acts
 renderHistory();$('clearHist').onclick=()=>{localStorage.removeItem('prime-coach-history');renderHistory()};
-if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js?v=3').catch(()=>{});
-</script></body></html>
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js?v=4').catch(()=>{});
+</script><script type="module" src="booca3d.js"></script></body></html>
