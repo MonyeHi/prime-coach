@@ -1,0 +1,462 @@
+{
+ "key": "kniebeuge",
+ "sport": "Fitness",
+ "bewegung": "Kniebeuge",
+ "art": "nachgebaut",
+ "phasen": {
+  "ab": {
+   "name": "Ab",
+   "text": "Hüfte und Knie beugen sich langsam; der vordere Oberschenkel bremst das Gewicht, der Rücken bleibt gespannt.",
+   "werte": {
+    "hals": [
+     8,
+     8
+    ],
+    "nacken": [
+     20,
+     20
+    ],
+    "trapez": [
+     25,
+     25
+    ],
+    "latissimus": [
+     12,
+     12
+    ],
+    "delta_v": [
+     8,
+     8
+    ],
+    "delta_s": [
+     8,
+     8
+    ],
+    "delta_h": [
+     15,
+     15
+    ],
+    "rotatoren": [
+     15,
+     15
+    ],
+    "brust": [
+     6,
+     6
+    ],
+    "serratus": [
+     8,
+     8
+    ],
+    "bizeps": [
+     8,
+     8
+    ],
+    "trizeps": [
+     8,
+     8
+    ],
+    "unterarm_b": [
+     20,
+     20
+    ],
+    "unterarm_s": [
+     12,
+     12
+    ],
+    "bauch": [
+     4,
+     4
+    ],
+    "schraeg": [
+     11,
+     11
+    ],
+    "strecker": [
+     42,
+     42
+    ],
+    "gluteus": [
+     22,
+     22
+    ],
+    "glut_med": [
+     15,
+     15
+    ],
+    "hueftbeuger": [
+     15,
+     15
+    ],
+    "quadrizeps": [
+     43,
+     43
+    ],
+    "adduktoren": [
+     20,
+     20
+    ],
+    "hamstrings": [
+     20,
+     20
+    ],
+    "wade": [
+     20,
+     20
+    ],
+    "schienbein": [
+     20,
+     20
+    ]
+   }
+  },
+  "unten": {
+   "name": "Unten",
+   "text": "Die Oberschenkel stehen waagerecht; Oberschenkel, Gesäß und Rückenstrecker fangen die Last ab und kehren sie um.",
+   "werte": {
+    "hals": [
+     10,
+     10
+    ],
+    "nacken": [
+     25,
+     25
+    ],
+    "trapez": [
+     30,
+     30
+    ],
+    "latissimus": [
+     15,
+     15
+    ],
+    "delta_v": [
+     8,
+     8
+    ],
+    "delta_s": [
+     8,
+     8
+    ],
+    "delta_h": [
+     15,
+     15
+    ],
+    "rotatoren": [
+     18,
+     18
+    ],
+    "brust": [
+     8,
+     8
+    ],
+    "serratus": [
+     10,
+     10
+    ],
+    "bizeps": [
+     8,
+     8
+    ],
+    "trizeps": [
+     8,
+     8
+    ],
+    "unterarm_b": [
+     20,
+     20
+    ],
+    "unterarm_s": [
+     12,
+     12
+    ],
+    "bauch": [
+     6,
+     6
+    ],
+    "schraeg": [
+     15,
+     15
+    ],
+    "strecker": [
+     62,
+     62
+    ],
+    "gluteus": [
+     32,
+     32
+    ],
+    "glut_med": [
+     20,
+     20
+    ],
+    "hueftbeuger": [
+     20,
+     20
+    ],
+    "quadrizeps": [
+     68,
+     68
+    ],
+    "adduktoren": [
+     35,
+     35
+    ],
+    "hamstrings": [
+     24,
+     24
+    ],
+    "wade": [
+     28,
+     28
+    ],
+    "schienbein": [
+     25,
+     25
+    ]
+   }
+  },
+  "auf": {
+   "name": "Auf",
+   "text": "Vorderer Oberschenkel und Gesäß drücken Körper und Hantel nach oben.",
+   "werte": {
+    "hals": [
+     12,
+     12
+    ],
+    "nacken": [
+     25,
+     25
+    ],
+    "trapez": [
+     30,
+     30
+    ],
+    "latissimus": [
+     15,
+     15
+    ],
+    "delta_v": [
+     8,
+     8
+    ],
+    "delta_s": [
+     8,
+     8
+    ],
+    "delta_h": [
+     15,
+     15
+    ],
+    "rotatoren": [
+     18,
+     18
+    ],
+    "brust": [
+     8,
+     8
+    ],
+    "serratus": [
+     10,
+     10
+    ],
+    "bizeps": [
+     8,
+     8
+    ],
+    "trizeps": [
+     8,
+     8
+    ],
+    "unterarm_b": [
+     20,
+     20
+    ],
+    "unterarm_s": [
+     12,
+     12
+    ],
+    "bauch": [
+     5,
+     5
+    ],
+    "schraeg": [
+     14,
+     14
+    ],
+    "strecker": [
+     60,
+     60
+    ],
+    "gluteus": [
+     44,
+     44
+    ],
+    "glut_med": [
+     26,
+     26
+    ],
+    "hueftbeuger": [
+     15,
+     15
+    ],
+    "quadrizeps": [
+     75,
+     75
+    ],
+    "adduktoren": [
+     35,
+     35
+    ],
+    "hamstrings": [
+     25,
+     25
+    ],
+    "wade": [
+     28,
+     28
+    ],
+    "schienbein": [
+     12,
+     12
+    ]
+   }
+  },
+  "oben": {
+   "name": "Oben",
+   "text": "Der Körper steht aufrecht; die Beine haben kurz Pause, der Rumpf hält die Hantel.",
+   "werte": {
+    "hals": [
+     8,
+     8
+    ],
+    "nacken": [
+     20,
+     20
+    ],
+    "trapez": [
+     22,
+     22
+    ],
+    "latissimus": [
+     10,
+     10
+    ],
+    "delta_v": [
+     8,
+     8
+    ],
+    "delta_s": [
+     8,
+     8
+    ],
+    "delta_h": [
+     15,
+     15
+    ],
+    "rotatoren": [
+     15,
+     15
+    ],
+    "brust": [
+     5,
+     5
+    ],
+    "serratus": [
+     8,
+     8
+    ],
+    "bizeps": [
+     8,
+     8
+    ],
+    "trizeps": [
+     8,
+     8
+    ],
+    "unterarm_b": [
+     20,
+     20
+    ],
+    "unterarm_s": [
+     12,
+     12
+    ],
+    "bauch": [
+     4,
+     4
+    ],
+    "schraeg": [
+     9,
+     9
+    ],
+    "strecker": [
+     30,
+     30
+    ],
+    "gluteus": [
+     20,
+     20
+    ],
+    "glut_med": [
+     14,
+     14
+    ],
+    "hueftbeuger": [
+     5,
+     5
+    ],
+    "quadrizeps": [
+     18,
+     18
+    ],
+    "adduktoren": [
+     10,
+     10
+    ],
+    "hamstrings": [
+     12,
+     12
+    ],
+    "wade": [
+     15,
+     15
+    ],
+    "schienbein": [
+     8,
+     8
+    ]
+   }
+  }
+ },
+ "gemessen": [
+  "quadrizeps:ab",
+  "quadrizeps:auf",
+  "hamstrings:ab",
+  "hamstrings:auf",
+  "strecker:ab",
+  "strecker:auf"
+ ],
+ "teilweise": [
+  "bauch:ab",
+  "bauch:auf",
+  "bauch:unten",
+  "gluteus:ab",
+  "gluteus:auf",
+  "gluteus:unten",
+  "hamstrings:unten",
+  "quadrizeps:unten",
+  "schraeg:ab",
+  "schraeg:auf",
+  "strecker:unten"
+ ],
+ "technik": {
+  "ziel_de": "Vorderer Oberschenkel, Gesäß und Rückenstrecker",
+  "sport_de": "Hilft Fußball, Football, Basketball, Volleyball und Sprint: Fußballer mit starker Kniebeuge sprinten schneller und springen höher (Wisløff 2004). Auch im Karate hing die Beinleistung mit der Schlaggeschwindigkeit zusammen (Quinzi 2022).",
+  "fehler_de": [
+   "Die Knie fallen nach innen, statt über den Zehen zu bleiben.",
+   "Der untere Rücken rundet sich am tiefsten Punkt.",
+   "Die Fersen heben ab, das Gewicht wandert auf die Zehen."
+  ]
+ }
+}
