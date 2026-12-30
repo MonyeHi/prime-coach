@@ -116,11 +116,14 @@ function angle(a,b,c){const v1=[a.x-b.x,a.y-b.y],v2=[c.x-b.x,c.y-b.y];const d=(v
 function analyze(lm,tSec,tempoDown){
  const side=(lm[25].visibility??1)>=(lm[26].visibility??1)?'L':'R';
  const S=side=='L'?lm[11]:lm[12],H=side=='L'?lm[23]:lm[24],K=side=='L'?lm[25]:lm[26],A=side=='L'?lm[27]:lm[28];
- const knee=angle(H,K,A), hip=angle(S,H,K);
+ const front=Math.abs(lm[11].x-lm[12].x)>0.10; // front view: shoulders wide apart
+ // Front-view 2D knee angle bottoms ~124deg (measured on real recording), not 90: average both legs
+ const knee=front?(angle(lm[23],lm[25],lm[27])+angle(lm[24],lm[26],lm[28]))/2:angle(H,K,A), hip=angle(S,H,K);
  const trunk=Math.atan2(Math.abs(S.x-H.x),Math.abs(H.y-S.y))*180/Math.PI;
- const depth=clamp((0.22-(K.y-H.y))/0.18,0,1); // standing hip-knee gap ~0.22 -> 0; bottom gap ~0.04 -> ~1
+ const gap=((lm[25].y+lm[26].y)-(lm[23].y+lm[24].y))/2;
+ const depth=front?clamp((0.175-gap)/0.105,0,1):clamp((0.22-(K.y-H.y))/0.18,0,1);
  const trackErr=Math.abs((lm[25].x-lm[27].x)-(lm[26].x-lm[28].x))*100;
- return {knee,hip,trunk,depth,trackErr,tempoDown,t:tSec,side};
+ return {knee,hip,trunk,depth,trackErr,tempoDown,t:tSec,side,front};
 }
 function scoreAndCues(samples){
  if(!samples.length)return{score:0,cues:[]};
@@ -129,7 +132,7 @@ function scoreAndCues(samples){
  const maxTrack=Math.max(...samples.map(s=>s.trackErr)), tempo=samples.at(-1).tempoDown||2;
  let score=100; const cues=[];
  const add=(cond,pts,text,cls)=>{if(cond){score-=pts;cues.push({text,cls})}};
- add(minKnee>115,22,`Too shallow — knee only reached ${minKnee.toFixed(0)}°. Sit hips down/back a little more.`,'bad');
+ add(minKnee>(samples[0].front?138:115),22,`Too shallow — knee only reached ${minKnee.toFixed(0)}°. Sit hips down/back a little more.`,'bad');
  add(minKnee<62,12,`Very deep — knee ${minKnee.toFixed(0)}°. Only go as deep as you control.`,'warn');
  add(maxDepth<0.45,16,`Depth short — hips stayed above knee level. Try a box/chair target.`,'warn');
  add(maxTrunk>48,18,`Trunk leaned ${maxTrunk.toFixed(0)}°. Chest up, brace, hips back.`,'bad');
@@ -188,11 +191,11 @@ function phaseOf(m){
  // Hysteresis bands: entering a phase needs a stronger signal than staying
  let cand=curPhase;
  if(m.knee>155)cand='oben';
- else if(m.knee<98&&Math.abs(velEMA)<2.2)cand='unten';
+ else if(m.knee<(m.front?132:98)&&Math.abs(velEMA)<2.2)cand='unten';
  else if(velEMA<-1.8)cand='ab';
  else if(velEMA>1.8)cand='auf';
  else if(curPhase=='oben'&&m.knee>146)cand='oben';
- else if(curPhase=='unten'&&m.knee<108)cand='unten';
+ else if(curPhase=='unten'&&m.knee<(m.front?140:108))cand='unten';
  // Dwell: candidate must persist 90ms before switching (no flashing)
  const now=performance.now();
  if(cand!==curPhase){
@@ -229,7 +232,7 @@ function drawMuscleFigure(m){
  if(casual){curPhase='oben';prevKnee=null;pendingPhase=null}
  const ph=casual?'oben':curPhase, src=booca?Object.fromEntries(Object.entries(booca.phasen[ph].werte).map(([k,v])=>[k,(v[0]+v[1])/2])):FALLBACK_ACT[ph];
  for(const k in curAct)curAct[k]+=((src[k]??curAct[k])-curAct[k])*(casual?.08:.18);
- let p=casual?0:m?clamp((168-m.knee)/78,0,1):.85; const qd=new URLSearchParams(location.search).get('depth'); if(qd!=null)p=clamp(parseFloat(qd),0,1);
+ let p=casual?0:m?m.depth:.85; // depth normalized per view (front knee never reaches 90) const qd=new URLSearchParams(location.search).get('depth'); if(qd!=null)p=clamp(parseFloat(qd),0,1);
  if(window.__depthEMA==null||qd!=null)window.__depthEMA=p; else window.__depthEMA+=(p-window.__depthEMA)*(casual?.08:.65); p=window.__depthEMA;
  window.__prime={...(window.__prime||{}),depth:p,act:{...curAct},phase:ph,mirror:mode=='mirror',calibrating,casual,pose:casual?null:(window.__poseData||null)};
  const nowD=performance.now(); if(nowD-lastMuscleDom<120&&qd==null&&casual===window.__lastCasualDom)return; lastMuscleDom=nowD;window.__lastCasualDom=casual;
@@ -341,9 +344,9 @@ function liveTip(m){
  let tip='Good — keep going',cls='var(--acc)';
  if(m.trunk>50){tip='Chest up — trunk leaning '+m.trunk.toFixed(0)+'°';cls='var(--bad)'}
  else if(m.trackErr>7){tip='Push knees out over toes';cls='var(--warn)'}
- else if(m.knee<115&&m.depth<0.45){tip='Sit hips down and back — deeper';cls='var(--warn)'}
+ else if(m.depth<0.45&&m.knee<(m.front?145:115)){tip='Sit hips down and back — deeper';cls='var(--warn)'}
  else if(m.knee>150){tip='Stand tall — squeeze glutes at the top';cls='var(--acc)'}
- else if(m.knee<105){tip='Good depth — drive through heels to stand';cls='var(--acc)'}
+ else if(m.depth>0.75){tip='Good depth — drive through heels to stand';cls='var(--acc)'}
  else{tip='Lower slowly — hips back, knees out';cls='var(--acc)'}
  const el=$('tip');el.textContent=tip;el.style.borderColor=cls;
 }
@@ -470,5 +473,5 @@ if(q.has('still')){demo={name:'excess trunk lean',depth:.95,lean:58,valgus:0,tem
  $('status').textContent='Demo done: excess trunk lean — press New random';$('bar').style.width='100%';}
 else if(!q.has('calibrate')&&!q.has('mirror'))playDemo(true); // autoplay: muscle animation visible immediately, loops until user acts
 renderHistory();$('clearHist').onclick=()=>{localStorage.removeItem('prime-coach-history');renderHistory()};
-if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js?v=9').catch(()=>{});
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js?v=10').catch(()=>{});
 </script><script type="module" src="booca3d.js"></script></body></html>
