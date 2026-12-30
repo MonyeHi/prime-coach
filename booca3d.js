@@ -85,8 +85,16 @@ function pose(p) {
     B(s + 'Leg').rotation.x = 1.48 * p;
     B(s + 'Foot').rotation.x = -0.28 * p;
     const arm = B(s + 'Arm'), fore = B(s + 'ForeArm');
-    arm.rotation.set(-0.25 * p - 0.12, 0, (s === 'Left' ? -1 : 1) * (1.32 - 0.55 * p));
-    fore.rotation.x = -0.25 - 0.35 * p;
+    // Bind pose is a T-pose (arms along ±X). Z brings the arm down to the
+    // side (keep ~constant, slightly out); X then swings it forward as a
+    // counterbalance as depth increases. Previously Z shrank with depth,
+    // which raised the arms back out sideways.
+    // X must also cancel the trunk pitch (hips+spine ≈ +0.74p), otherwise
+    // the forward lean rotates the hanging arms backward.
+    arm.rotation.set(-(0.08 + 1.85 * p), 0, (s === 'Left' ? -1 : 1) * 1.48);
+    // Elbow: slight natural bend. Forearm runs along ±X, so bend is around
+    // Y (rotation.x would only twist it).
+    fore.rotation.set(0, (s === 'Left' ? -1 : 1) * (0.04 + 0.04 * p), 0);
   }
   B('Spine').rotation.x = 0.16 * p; B('Spine1').rotation.x = 0.12 * p; B('Spine2').rotation.x = 0.08 * p;
   B('Neck').rotation.x = -0.30 * p; B('Head').rotation.x = -0.15 * p;

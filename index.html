@@ -38,7 +38,7 @@ footer{max-width:1280px;margin:auto;padding:0 22px 30px;color:var(--mut);font-si
 .legend{display:flex;gap:16px;color:var(--mut);font-size:13px;margin-top:8px}.dot{display:inline-block;width:10px;height:10px;border-radius:50%;vertical-align:-1px}
 </style><link rel="manifest" href="manifest.webmanifest"><script type="importmap">{"imports":{"three":"./assets/three.module.js","three/addons/":"./assets/"}}</script></head><body>
 <header><div><h1>PRIME <span>COACH</span></h1><div class="sub">Record yourself · compare joint angles · fix one cue at a time</div></div>
-<span class="sub">Squat only · MediaPipe Pose · Booca 3D muscles v4</span></header>
+<span class="sub">Squat only · MediaPipe Pose · Booca 3D muscles v5</span></header>
 <main>
 <section class="card">
 <div class="stage"><video id="video" playsinline muted></video><canvas id="view" width="960" height="720"></canvas>
@@ -294,5 +294,5 @@ if(q.has('still')){demo={name:'excess trunk lean',depth:.95,lean:58,valgus:0,tem
  $('status').textContent='Demo done: excess trunk lean — press New random';$('bar').style.width='100%';}
 else playDemo(true); // autoplay: muscle animation visible immediately, loops until user acts
 renderHistory();$('clearHist').onclick=()=>{localStorage.removeItem('prime-coach-history');renderHistory()};
-if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js?v=4').catch(()=>{});
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js?v=5').catch(()=>{});
 </script><script type="module" src="booca3d.js"></script></body></html>
