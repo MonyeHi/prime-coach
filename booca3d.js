@@ -75,29 +75,57 @@ new GLTFLoader().load('assets/muskel.glb', gltf => {
 
 const B = n => bones['m_' + n];
 let depth = 0.85, shown = 0.85;
-function pose(p) {
+// Aim a bone so the direction to its child matches a WORLD-space target
+// direction. Euler guessing on this rig produced asymmetric arms (one
+// forward, one across the body); quaternion aiming is exact and symmetric.
+const _v1 = new THREE.Vector3(), _v2 = new THREE.Vector3(), _q = new THREE.Quaternion(), _qp = new THREE.Quaternion();
+function aim(bone, child, dir) {
+  bone.updateWorldMatrix(true, false); child.updateWorldMatrix(true, false);
+  bone.getWorldPosition(_v1); child.getWorldPosition(_v2);
+  _v2.sub(_v1).normalize();
+  _q.setFromUnitVectors(_v2, dir.clone().normalize());       // world-space alignment
+  bone.parent.getWorldQuaternion(_qp);
+  bone.quaternion.premultiply(_qp.clone().invert().multiply(_q).multiply(_qp));
+  bone.updateWorldMatrix(false, true);
+}
+function pose(p, mirror) {
   if (!ready) return;
   const hips = B('Hips');
   hips.position.set(0, 1.002 - 0.40 * p, -0.018 - 0.20 * p);
-  hips.rotation.x = 0.38 * p;
+  // Trunk: normal squat reference (Booca Kniebeuge, thighs horizontal at
+  // bottom) leans ~35-40° total; mirror mode uses the user's real lean.
+  const lean = mirror && typeof mirror.trunk === 'number'
+    ? THREE.MathUtils.clamp(mirror.trunk, 0, 70) * Math.PI / 180
+    : 0.66 * p;
+  hips.rotation.set(lean * 0.52, 0, 0);
+  B('Spine').rotation.set(lean * 0.22, 0, 0);
+  B('Spine1').rotation.set(lean * 0.16, 0, 0);
+  B('Spine2').rotation.set(lean * 0.10, 0, 0);
+  B('Neck').rotation.set(-lean * 0.45, 0, 0);
+  B('Head').rotation.set(-lean * 0.22, 0, 0);
   for (const s of ['Left', 'Right']) {
-    B(s + 'UpLeg').rotation.x = -1.62 * p;
-    B(s + 'Leg').rotation.x = 1.48 * p;
-    B(s + 'Foot').rotation.x = -0.28 * p;
-    const arm = B(s + 'Arm'), fore = B(s + 'ForeArm');
-    // Bind pose is a T-pose (arms along ±X). Z brings the arm down to the
-    // side (keep ~constant, slightly out); X then swings it forward as a
-    // counterbalance as depth increases. Previously Z shrank with depth,
-    // which raised the arms back out sideways.
-    // X must also cancel the trunk pitch (hips+spine ≈ +0.74p), otherwise
-    // the forward lean rotates the hanging arms backward.
-    arm.rotation.set(-(0.08 + 1.85 * p), 0, (s === 'Left' ? -1 : 1) * 1.48);
-    // Elbow: slight natural bend. Forearm runs along ±X, so bend is around
-    // Y (rotation.x would only twist it).
-    fore.rotation.set(0, (s === 'Left' ? -1 : 1) * (0.04 + 0.04 * p), 0);
+    B(s + 'UpLeg').rotation.set(-1.62 * p, 0, 0);
+    B(s + 'Leg').rotation.set(1.48 * p, 0, 0);
+    B(s + 'Foot').rotation.set(-0.28 * p, 0, 0);
   }
-  B('Spine').rotation.x = 0.16 * p; B('Spine1').rotation.x = 0.12 * p; B('Spine2').rotation.x = 0.08 * p;
-  B('Neck').rotation.x = -0.30 * p; B('Head').rotation.x = -0.15 * p;
+  // Arms — normal bodyweight squat: hanging at the sides when standing,
+  // reaching straight forward at shoulder height as counterbalance at the
+  // bottom, elbows nearly straight, both sides mirrored. In mirror mode
+  // the user's own shoulder→elbow / elbow→wrist directions drive them.
+  for (const s of ['Left', 'Right']) {
+    const out = s === 'Left' ? 1 : -1;
+    const arm = B(s + 'Arm'), fore = B(s + 'ForeArm'), hand = B(s + 'Hand');
+    arm.rotation.set(0, 0, 0); fore.rotation.set(0, 0, 0);
+    let upper, lower;
+    const md = mirror && mirror.arms && mirror.arms[s];
+    if (md) { upper = new THREE.Vector3(...md[0]); lower = new THREE.Vector3(...md[1]); }
+    else {
+      upper = new THREE.Vector3(out * 0.10, -1 + 0.92 * p, 0.95 * p);
+      lower = new THREE.Vector3(out * 0.08, -1 + 0.97 * p, 1.0 * p);
+    }
+    aim(arm, fore, upper);
+    aim(fore, hand, lower);
+  }
 }
 function tick() {
   requestAnimationFrame(tick);
@@ -109,7 +137,17 @@ function tick() {
     set(heat.calf, t.act.wade); set(heat.back, t.act.strecker); set(heat.abs, t.act.bauch);
   }
   shown += (depth - shown) * 0.18;
-  pose(shown);
+  if (t.view === 'front') { camera.position.set(0, 1.05, 3.4); camera.lookAt(0, 0.82, 0); }
+  else if (t.view === 'side') { camera.position.set(3.4, 1.0, 0.15); camera.lookAt(0, 0.78, 0); }
+  else if (t.mirror) { camera.position.set(0.9, 1.2, 3.2); camera.lookAt(0, 0.82, 0); }
+  else { camera.position.set(1.55, 1.25, 2.9); camera.lookAt(0, 0.82, 0); }
+  pose(shown, t.mirror ? t.pose : null);
+  if (ready && location.search.includes('debug')) {
+    const wp = n => { const v = new THREE.Vector3(); B(n).getWorldPosition(v); return [v.x, v.y, v.z].map(x => +x.toFixed(3)); };
+    host.dataset.debug = JSON.stringify({ p: +shown.toFixed(2),
+      LA: wp('LeftArm'), LF: wp('LeftForeArm'), LH: wp('LeftHand'),
+      RA: wp('RightArm'), RF: wp('RightForeArm'), RH: wp('RightHand') });
+  }
   renderer.render(scene, camera);
 }
 tick();
