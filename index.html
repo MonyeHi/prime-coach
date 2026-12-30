@@ -4,8 +4,8 @@
 <style>
 :root{--bg:#0d1512;--panel:#16211c;--panel2:#1d2b24;--ink:#eef6f0;--mut:#9db4a7;--acc:#b7f26d;--warn:#ffb454;--bad:#ff7a6b;--line:#2a3d33}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(1000px 600px at 80% -10%,#244434,var(--bg));color:var(--ink);font:16px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}
-header{display:flex;justify-content:space-between;gap:16px;align-items:center;padding:18px 22px;max-width:1280px;margin:auto}
-h1{margin:0;font-size:28px;letter-spacing:.02em}h1 span{color:var(--acc)} .sub{color:var(--mut);font-size:14px}
+header{display:flex;justify-content:space-between;gap:16px;align-items:center;padding:10px 22px;max-width:1280px;margin:auto}
+h1{margin:0;font-size:24px;letter-spacing:.02em;white-space:nowrap}h1 span{color:var(--acc)} .sub{color:var(--mut);font-size:14px}
 main{max-width:1280px;margin:auto;padding:0 22px 28px;display:grid;grid-template-columns:minmax(0,1.55fr) minmax(320px,1fr);gap:18px}
 @media(max-width:900px){main{grid-template-columns:1fr}}
 .card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:20px;padding:16px;box-shadow:0 18px 50px #0006}
@@ -28,14 +28,22 @@ ul{padding-left:20px}li{margin:8px 0}.cue{border-left:4px solid var(--warn);back
 canvas#chart{width:100%;height:150px;background:#0a100d;border-radius:12px}
 footer{max-width:1280px;margin:auto;padding:0 22px 30px;color:var(--mut);font-size:13px}a{color:var(--acc)}
 .muscle{display:grid;grid-template-columns:118px 1fr 44px;gap:8px;align-items:center;margin:7px 0;font-size:13px}.muscle .track{height:10px;background:#0a100d;border-radius:99px;overflow:hidden}.muscle .fill{height:100%;background:linear-gradient(90deg,#7dd3fc,#b7f26d);transition:width .25s}.tag{font-size:11px;border:1px solid var(--line);border-radius:99px;padding:1px 7px;color:var(--mut)}.tag.meas{color:var(--acc);border-color:var(--acc)}
+.muscleStage{position:absolute;z-index:4;right:10px;top:96px;width:124px;background:#0d1512cc;border:1px solid #b7f26d55;border-radius:14px;padding:7px 8px 6px;backdrop-filter:blur(3px)}
+.muscleStage h4{margin:0;font-size:10px;letter-spacing:.12em;color:var(--acc)}
+.muscleStage .mph{font-size:12px;font-weight:700;margin:1px 0 2px}
+.muscleStage canvas{width:100%;height:138px;display:block}
+.muscleStage .mtop{font-size:11px;line-height:1.5;color:var(--ink)}
+.muscleStage .mtop b{float:right;color:var(--acc)}
+@media(max-width:900px){header{padding:8px 14px}h1{font-size:20px}header .sub{display:none}main{padding:0 12px 20px}.card{padding:10px}.score{width:58px;height:58px}.score b{font-size:20px}.muscleStage{top:72px;width:104px;padding:6px 7px 5px}.muscleStage canvas{height:78px}.muscleStage h4{font-size:9px;white-space:nowrap}.muscleStage .mph{white-space:nowrap}.muscleStage .mtop{font-size:10px;line-height:1.4}.muscleStage .mph{font-size:11px}.badge{font-size:11px;max-width:62%}}
 .legend{display:flex;gap:16px;color:var(--mut);font-size:13px;margin-top:8px}.dot{display:inline-block;width:10px;height:10px;border-radius:50%;vertical-align:-1px}
 </style><link rel="manifest" href="manifest.webmanifest"></head><body>
 <header><div><h1>PRIME <span>COACH</span></h1><div class="sub">Record yourself · compare joint angles · fix one cue at a time</div></div>
-<span class="sub">Squat only · MediaPipe Pose Landmarker Lite</span></header>
+<span class="sub">Squat only · MediaPipe Pose · Booca muscles v3</span></header>
 <main>
 <section class="card">
 <div class="stage"><video id="video" playsinline muted></video><canvas id="view" width="960" height="720"></canvas>
-<div class="badge" id="status">Random demo ready — press play</div><div class="score"><div><b id="score">—</b><br><small>FORM</small></div></div></div>
+<div class="badge" id="status">Demo auto-playing — Booca muscles synced</div>
+<div class="muscleStage" aria-label="Booca muscle animation"><h4>BOOCA MUSCLES</h4><div class="mph" id="mPhase">Bottom</div><canvas id="muscleFig" width="216" height="276"></canvas><div class="mtop" id="mTop"></div></div><div class="score"><div><b id="score">—</b><br><small>FORM</small></div></div></div>
 <div class="legend"><span><i class="dot" style="background:#b7f26d"></i> you / demo input</span><span><i class="dot" style="background:#7dd3fc"></i> Booca reference ghost</span><span>Side view works best for squat depth</span></div>
 <div class="progress"><i id="bar"></i></div>
 <div class="controls">
@@ -75,7 +83,7 @@ footer{max-width:1280px;margin:auto;padding:0 22px 30px;color:var(--mut);font-si
 <footer>Reference motion & muscle data: <a href="https://github.com/marcohildebrandmh-ops/booca-all-sports">Booca All Sports</a> by Booca, Inc. (booca.org) — data CC BY 4.0, code Apache-2.0; credit Booca. Squat entry adapted: extracted + labels translated. Pose: MediaPipe Pose Landmarker (Apache-2.0). Demo thresholds are heuristics for testing, not coaching/medical standards.</footer>
 <script type="module">
 const $=id=>document.getElementById(id), view=$('view'), ctx=view.getContext('2d'), video=$('video');
-let mode='idle', reps=0, repState='up', sessionSaved=false, raf=0, startT=0, demo=null, history=[], stream=null, recorder=null, chunks=[], landmarker=null, lastVideoTime=-1;
+let mode='idle',autoLoop=true, reps=0, repState='up', sessionSaved=false, raf=0, startT=0, demo=null, history=[], stream=null, recorder=null, chunks=[], landmarker=null, lastVideoTime=-1;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t;
 function angle(a,b,c){const v1=[a.x-b.x,a.y-b.y],v2=[c.x-b.x,c.y-b.y];const d=(v1[0]*v2[0]+v1[1]*v2[1])/(Math.hypot(...v1)*Math.hypot(...v2)||1);return Math.acos(clamp(d,-1,1))*180/Math.PI}
 // Landmark indices (MediaPipe): 11/12 shoulders,23/24 hips,25/26 knees,27/28 ankles,29/30 heels,31/32 toes,0 nose,13/14 elbows,15/16 wrists
@@ -146,7 +154,7 @@ const PHASE_EN={ab:'Lowering (Ab)',unten:'Bottom (Unten)',auf:'Rising (Auf)',obe
 let booca=null,prevKnee=null,curPhase='oben',lastM=null;
 fetch('booca-squat.json').then(r=>r.json()).then(d=>{booca=d;
  $('boocaFaults').innerHTML='<li>Knees cave inward instead of staying over the toes.</li><li>Lower back rounds at the deepest point.</li><li>Heels lift, weight shifts onto the toes.</li>';
- if(lastM){prevKnee=null;updateBooca(lastM)}else updateBooca(null);}).catch(()=>{$('boocaPhase').textContent='Booca data failed to load.'});
+ if(lastM){prevKnee=null;updateBooca(lastM);drawMuscleFigure(lastM)}else updateBooca(null);}).catch(()=>{$('boocaPhase').textContent='Booca data failed to load.'});
 function phaseOf(m){
  if(!m)return curPhase;
  const vel=prevKnee==null?0:m.knee-prevKnee; prevKnee=m.knee;
@@ -165,12 +173,53 @@ function updateBooca(m){
  if(m){const target={oben:170,ab:120,unten:90,auf:120}[ph];
   $('boocaCompare').innerHTML='You vs Booca phase: knee <b>'+m.knee.toFixed(0)+'°</b> (Booca '+ph+' ≈ '+target+'°, Δ '+(m.knee-target>=0?'+':'')+(m.knee-target).toFixed(0)+'°) · hip <b>'+m.hip.toFixed(0)+'°</b> · trunk lean <b>'+m.trunk.toFixed(0)+'°</b>. Bottom target: thighs horizontal (knee ≈90°).';}
 }
+// --- Booca muscle animation in main viewport, synced to detected phase ---
+const FALLBACK_ACT={oben:{quadrizeps:18,strecker:30,gluteus:12,hamstrings:12,wade:14,trapez:22,bauch:5,adduktoren:8},
+ab:{quadrizeps:43,strecker:42,gluteus:22,hamstrings:20,wade:20,trapez:25,bauch:4,adduktoren:20},
+unten:{quadrizeps:68,strecker:62,gluteus:32,hamstrings:24,wade:28,trapez:30,bauch:6,adduktoren:35},
+auf:{quadrizeps:75,strecker:60,gluteus:44,hamstrings:26,wade:30,trapez:30,bauch:6,adduktoren:30}};
+let curAct={...FALLBACK_ACT.unten};
+const heat=v=>`hsl(${215-clamp(v,0,85)/85*215} 90% ${34+clamp(v,0,85)/85*24}%)`;
+function drawMuscleFigure(m){
+ const c=$('muscleFig');if(!c)return;const x=c.getContext('2d'),W=c.width,H=c.height;
+ const ph=curPhase, src=booca?Object.fromEntries(Object.entries(booca.phasen[ph].werte).map(([k,v])=>[k,(v[0]+v[1])/2])):FALLBACK_ACT[ph];
+ for(const k in curAct)curAct[k]+=((src[k]??curAct[k])-curAct[k])*.18; // smooth phase transitions
+ const p=m?clamp((168-m.knee)/78,0,1):.85; // squat depth 0 stand -> 1 bottom
+ // side-view figure facing left, pose morphs with depth
+ const hip=[118+34*p,128+42*p], sh=[hip[0]-58*p-6,hip[1]-78+22*p], knee=[104-14*p,196+8*p], ank=[116,252], toe=[88,256];
+ const head=[sh[0]-8,sh[1]-26], wrist=[sh[0]-52,sh[1]+16];
+ x.clearRect(0,0,W,H);
+ x.strokeStyle='#ffffff22';x.lineWidth=2;x.beginPath();x.moveTo(14,258);x.lineTo(W-10,258);x.stroke();
+ const seg=(a,b,color,w)=>{x.strokeStyle=color;x.lineWidth=w;x.lineCap='round';x.beginPath();x.moveTo(a[0],a[1]);x.lineTo(b[0],b[1]);x.stroke()};
+ const off=(a,b,d)=>{const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1;return[[a[0]-dy/L*d,a[1]+dx/L*d],[b[0]-dy/L*d,b[1]+dx/L*d]]};
+ // far leg (dim)
+ seg([hip[0]+10,hip[1]+3],[knee[0]+10,knee[1]+3],'#3d5a4a',13);seg([knee[0]+10,knee[1]+3],[ank[0]+10,ank[1]],'#3d5a4a',10);
+ // trunk: back extensors (rear) + abs (front)
+ let[a1,b1]=off(hip,sh,9);seg(a1,b1,heat(curAct.strecker),17);
+ let[a2,b2]=off(hip,sh,-9);seg(a2,b2,heat(curAct.bauch+18),11);
+ // thigh: quadriceps front, hamstrings rear
+ let[q1,q2]=off(hip,knee,-10);seg(q1,q2,heat(curAct.quadrizeps),20);
+ let[h1,h2]=off(hip,knee,10);seg(h1,h2,heat(curAct.hamstrings),14);
+ // glute
+ x.fillStyle=heat(curAct.gluteus);x.beginPath();x.arc(hip[0]+10,hip[1]-2,15+curAct.gluteus*.08,0,7);x.fill();
+ // calf + shin
+ let[c1,c2]=off(knee,ank,8);seg(c1,c2,heat(curAct.wade),14);
+ let[s1,s2]=off(knee,ank,-7);seg(s1,s2,heat(curAct.schienbein??20),8);
+ seg(ank,toe,'#cfe3d6',7);
+ // arm + traps + head
+ seg(sh,wrist,'#8fb3a0',10);
+ x.fillStyle=heat(curAct.trapez);x.beginPath();x.arc(sh[0]+4,sh[1]-4,11,0,7);x.fill();
+ x.fillStyle='#e8d8c8';x.beginPath();x.arc(head[0],head[1],15,0,7);x.fill();
+ $('mPhase').textContent=PHASE_EN[ph].split(' (')[0]+' · '+Math.round(p*100)+'%';
+ const top=[['quadrizeps','Quadriceps'],['strecker','Back ext.'],['gluteus','Glutes']];
+ $('mTop').innerHTML=top.map(([k,n])=>`<div>${n}<b>${Math.round(curAct[k])}%</b></div>`).join('');
+}
 function fmt(v,u='°'){return v==null||isNaN(v)?'—':v.toFixed(0)+u}
 function updatePanel(m){
  $('mKnee').textContent=fmt(m.knee);$('mHip').textContent=fmt(m.hip);$('mTrunk').textContent=fmt(m.trunk);
  $('mDepth').textContent=Math.round(m.depth*100)+'%';$('mTrack').textContent=m.trackErr.toFixed(1);
  $('mTempo').textContent=m.tempoDown?m.tempoDown.toFixed(1)+'s':'—';
- lastM=m;updateBooca(m);
+ lastM=m;updateBooca(m);drawMuscleFigure(m);
 }
 function saveHistory(r,source){try{const h=JSON.parse(localStorage.getItem('prime-coach-history')||'[]');h.unshift({at:new Date().toISOString(),score:r.score,reps,source,minKnee:Math.round(r.minKnee||0),maxTrunk:Math.round(r.maxTrunk||0),cue:r.cues[0]?.text||''});localStorage.setItem('prime-coach-history',JSON.stringify(h.slice(0,50)));renderHistory()}catch(e){}}
 function renderHistory(){try{const h=JSON.parse(localStorage.getItem('prime-coach-history')||'[]');$('hist').innerHTML=h.length?h.slice(0,8).map(x=>`<div>${new Date(x.at).toLocaleString()} · <b>${x.score}</b> · ${x.reps} rep(s) · ${x.source}<br><small>${x.cue}</small></div>`).join('<hr style="border-color:#2a3d33">'):'No sessions yet.'}catch(e){}}
@@ -207,7 +256,7 @@ function playDemo(newRandom=false){
   p=clamp(p,0,1); p=p*p*(3-2*p);
   const lm=synthetic(demo,p), ref=referencePose(p), m=analyze(lm,t,demo.tempo);
   history.push(m); render(lm,ref,m);
-  if(t<total)raf=requestAnimationFrame(tick); else{finish(history,'demo');$('status').textContent='Demo done: '+demo.name+' — press New random';mode='idle'}
+  if(t<total)raf=requestAnimationFrame(tick); else{finish(history,'demo');$('status').textContent='Demo: '+demo.name+(autoLoop?' — next random…':' — press New random');mode='idle';if(autoLoop)setTimeout(()=>{if(autoLoop&&mode=='idle')playDemo(true)},1100)}
  };
  raf=requestAnimationFrame(tick);
 }
@@ -249,12 +298,12 @@ function stopAll(clear=true){
  video.pause();video.removeAttribute('src');video.srcObject=null;$('recBtn').disabled=true;$('bar').style.width='0';
  if(clear){$('status').textContent='Stopped'}
 }
-$('randomBtn').onclick=()=>playDemo(false);
-$('againBtn').onclick=()=>playDemo(true);
-$('camBtn').onclick=startCamera;
-$('stopBtn').onclick=()=>stopAll(true);
+$('randomBtn').onclick=()=>{autoLoop=false;playDemo(false)};
+$('againBtn').onclick=()=>{autoLoop=false;playDemo(true)};
+$('camBtn').onclick=()=>{autoLoop=false;startCamera()};
+$('stopBtn').onclick=()=>{autoLoop=false;stopAll(true)};
 $('file').onchange=e=>{const f=e.target.files[0];if(!f)return;stopAll(false);mode='upload';history=[];reps=0;repState='up';sessionSaved=false;
- video.src=URL.createObjectURL(f);video.loop=true;video.play();$('status').textContent='Upload: '+f.name;analyzeVideoLoop()};
+ autoLoop=false;video.src=URL.createObjectURL(f);video.loop=true;video.play();$('status').textContent='Upload: '+f.name;analyzeVideoLoop()};
 $('recBtn').onclick=()=>{
  if(!stream)return;
  if(recorder&&recorder.state=='recording'){recorder.stop();$('recBtn').textContent='● Record';return}
@@ -268,7 +317,7 @@ if(q.has('still')){demo={name:'excess trunk lean',depth:.95,lean:58,valgus:0,tem
  const samples=[];for(let i=0;i<=40;i++){const pp=Math.sin(i/40*Math.PI);samples.push(analyze(synthetic(demo,pp),i/10,demo.tempo))}
  const lmB=synthetic(demo,1);render(lmB,referencePose(1),analyze(lmB,2,demo.tempo));finish(samples);
  $('status').textContent='Demo done: excess trunk lean — press New random';$('bar').style.width='100%';}
-else if(q.has('demo'))playDemo(true);
+else playDemo(true); // autoplay: muscle animation visible immediately, loops until user acts
 renderHistory();$('clearHist').onclick=()=>{localStorage.removeItem('prime-coach-history');renderHistory()};
-if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js?v=3').catch(()=>{});
 </script></body></html>
