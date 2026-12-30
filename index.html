@@ -59,7 +59,7 @@ body.mirror .tip{display:block}
 .legend{display:flex;gap:16px;color:var(--mut);font-size:13px;margin-top:8px}.dot{display:inline-block;width:10px;height:10px;border-radius:50%;vertical-align:-1px}
 </style><link rel="manifest" href="manifest.webmanifest"><script type="importmap">{"imports":{"three":"./assets/three.module.js","three/addons/":"./assets/"}}</script></head><body>
 <header><div><h1>PRIME <span>COACH</span></h1><div class="sub">Record yourself · compare joint angles · fix one cue at a time</div></div>
-<span class="sub">Squat only · MediaPipe Pose Full · Booca 3D muscles v8</span></header>
+<span class="sub">Squat only · MediaPipe Pose Full · Booca 3D muscles v9</span></header>
 <main>
 <section class="card">
 <div class="stage"><video id="video" playsinline muted></video><canvas id="view" width="960" height="720"></canvas>
@@ -108,6 +108,8 @@ const $=id=>document.getElementById(id), view=$('view'), ctx=view.getContext('2d
 let mode='idle',autoLoop=true,calibrating=false,calib={body:false,arms:false,squat:false}, reps=0, repState='up', sessionSaved=false, raf=0, startT=0, demo=null, history=[], stream=null, recorder=null, chunks=[], landmarker=null, lastVideoTime=-1;
 let modelVariant='full',modelSwitching=false,inferEMA=null,inferFrames=0,gestureHoldStart=0,gestureArmed=true;
 let smoothLm=null,lastPoseAt=0,velEMA=0,pendingPhase=null,pendingSince=0,lastFinishAt=0;
+let casualStand=false,lastFullBodyAt=0,lastBoocaDom=0,lastBoocaPhase='',lastMuscleDom=0;
+const _txt={};function setText(id,v){if(_txt[id]!==v){_txt[id]=v;$(id).textContent=v}}
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t;
 function angle(a,b,c){const v1=[a.x-b.x,a.y-b.y],v2=[c.x-b.x,c.y-b.y];const d=(v1[0]*v2[0]+v1[1]*v2[1])/(Math.hypot(...v1)*Math.hypot(...v2)||1);return Math.acos(clamp(d,-1,1))*180/Math.PI}
 // Landmark indices (MediaPipe): 11/12 shoulders,23/24 hips,25/26 knees,27/28 ankles,29/30 heels,31/32 toes,0 nose,13/14 elbows,15/16 wrists
@@ -182,7 +184,7 @@ fetch('booca-squat.json').then(r=>r.json()).then(d=>{booca=d;
 function phaseOf(m){
  if(!m)return curPhase;
  const rawVel=prevKnee==null?0:m.knee-prevKnee; prevKnee=m.knee;
- velEMA=velEMA*0.7+rawVel*0.3; // smoothed knee velocity, kills phase flicker
+ velEMA=velEMA*0.5+rawVel*0.5; // smoothed knee velocity, kills phase flicker
  // Hysteresis bands: entering a phase needs a stronger signal than staying
  let cand=curPhase;
  if(m.knee>155)cand='oben';
@@ -191,17 +193,20 @@ function phaseOf(m){
  else if(velEMA>1.8)cand='auf';
  else if(curPhase=='oben'&&m.knee>146)cand='oben';
  else if(curPhase=='unten'&&m.knee<108)cand='unten';
- // Dwell: candidate must persist 180ms before switching (no flashing)
+ // Dwell: candidate must persist 90ms before switching (no flashing)
  const now=performance.now();
  if(cand!==curPhase){
   if(cand!==pendingPhase){pendingPhase=cand;pendingSince=now}
-  else if(now-pendingSince>=180){curPhase=cand;pendingPhase=null}
+  else if(now-pendingSince>=90){curPhase=cand;pendingPhase=null}
  }else pendingPhase=null;
  return curPhase;
 }
 function updateBooca(m){
  if(!booca)return;
  const ph=phaseOf(m), P=booca.phasen[ph];
+ // DOM rebuild (7 muscle bars) throttled: phase change or 4x/s, not per frame
+ const nowD=performance.now(); if(ph===lastBoocaPhase&&nowD-lastBoocaDom<250)return;
+ lastBoocaDom=nowD;lastBoocaPhase=ph;
  $('boocaPhase').innerHTML='<b>'+PHASE_EN[ph]+'</b> — Booca: '+({ab:'hips and knees bend slowly; front thigh brakes the weight, back stays braced.',unten:'thighs horizontal; thighs, glutes and back extensors catch the load and reverse it.',auf:'front thigh and glutes press body and bar upward.',oben:'standing upright; legs briefly rest, trunk holds the bar.'}[ph]);
  const top=Object.entries(P.werte).sort((a,b)=>Math.max(...b[1])-Math.max(...a[1])).slice(0,7);
  $('boocaMuscles').innerHTML=top.map(([k,v])=>{const val=Math.round((v[0]+v[1])/2);
@@ -218,20 +223,25 @@ auf:{quadrizeps:75,strecker:60,gluteus:44,hamstrings:26,wade:30,trapez:30,bauch:
 let curAct={...FALLBACK_ACT.unten};
 const heat=v=>`hsl(${215-clamp(v,0,85)/85*215} 90% ${34+clamp(v,0,85)/85*24}%)`;
 function drawMuscleFigure(m){
- const ph=curPhase, src=booca?Object.fromEntries(Object.entries(booca.phasen[ph].werte).map(([k,v])=>[k,(v[0]+v[1])/2])):FALLBACK_ACT[ph];
- for(const k in curAct)curAct[k]+=((src[k]??curAct[k])-curAct[k])*.09; // slow blend, no heat flashing
- let p=m?clamp((168-m.knee)/78,0,1):.85; const qd=new URLSearchParams(location.search).get('depth'); if(qd!=null)p=clamp(parseFloat(qd),0,1);
- if(window.__depthEMA==null||qd!=null)window.__depthEMA=p; else window.__depthEMA+=(p-window.__depthEMA)*.35; p=window.__depthEMA;
- window.__prime={...(window.__prime||{}),depth:p,act:{...curAct},phase:ph,mirror:mode=='mirror',calibrating,pose:window.__poseData||null};
- $('mPhase').textContent=PHASE_EN[ph].split(' (')[0]+' · '+Math.round(p*100)+'%';
+ // Not full-body in mirror mode: ease into a casual standing pose instead
+ // of freezing/glitching on partial landmarks. Resumes on full-body return.
+ const casual=casualStand&&mode=='mirror';
+ if(casual){curPhase='oben';prevKnee=null;pendingPhase=null}
+ const ph=casual?'oben':curPhase, src=booca?Object.fromEntries(Object.entries(booca.phasen[ph].werte).map(([k,v])=>[k,(v[0]+v[1])/2])):FALLBACK_ACT[ph];
+ for(const k in curAct)curAct[k]+=((src[k]??curAct[k])-curAct[k])*(casual?.08:.18);
+ let p=casual?0:m?clamp((168-m.knee)/78,0,1):.85; const qd=new URLSearchParams(location.search).get('depth'); if(qd!=null)p=clamp(parseFloat(qd),0,1);
+ if(window.__depthEMA==null||qd!=null)window.__depthEMA=p; else window.__depthEMA+=(p-window.__depthEMA)*(casual?.08:.65); p=window.__depthEMA;
+ window.__prime={...(window.__prime||{}),depth:p,act:{...curAct},phase:ph,mirror:mode=='mirror',calibrating,casual,pose:casual?null:(window.__poseData||null)};
+ const nowD=performance.now(); if(nowD-lastMuscleDom<120&&qd==null&&casual===window.__lastCasualDom)return; lastMuscleDom=nowD;window.__lastCasualDom=casual;
+ setText('mPhase',casual?'Standing · step back':PHASE_EN[ph].split(' (')[0]+' · '+Math.round(p*100)+'%');
  const top=[['quadrizeps','Quadriceps'],['strecker','Back ext.'],['gluteus','Glutes']];
  $('mTop').innerHTML=top.map(([k,n])=>`<div>${n}<b>${Math.round(curAct[k])}%</b></div>`).join('');
 }
 function fmt(v,u='°'){return v==null||isNaN(v)?'—':v.toFixed(0)+u}
 function updatePanel(m){
- $('mKnee').textContent=fmt(m.knee);$('mHip').textContent=fmt(m.hip);$('mTrunk').textContent=fmt(m.trunk);
- $('mDepth').textContent=Math.round(m.depth*100)+'%';$('mTrack').textContent=m.trackErr.toFixed(1);
- $('mTempo').textContent=m.tempoDown?m.tempoDown.toFixed(1)+'s':'—';
+ setText('mKnee',fmt(m.knee));setText('mHip',fmt(m.hip));setText('mTrunk',fmt(m.trunk));
+ setText('mDepth',Math.round(m.depth*100)+'%');setText('mTrack',m.trackErr.toFixed(1));
+ setText('mTempo',m.tempoDown?m.tempoDown.toFixed(1)+'s':'—');
  lastM=m;updateBooca(m);drawMuscleFigure(m);
 }
 function saveHistory(r,source){try{const h=JSON.parse(localStorage.getItem('prime-coach-history')||'[]');h.unshift({at:new Date().toISOString(),score:r.score,reps,source,minKnee:Math.round(r.minKnee||0),maxTrunk:Math.round(r.maxTrunk||0),cue:r.cues[0]?.text||''});localStorage.setItem('prime-coach-history',JSON.stringify(h.slice(0,50)));renderHistory()}catch(e){}}
@@ -259,7 +269,7 @@ function randomParams(){
 }
 function playDemo(newRandom=false){
  stopAll(false); if(newRandom||!demo)demo=randomParams();
- mode='demo';history=[];reps=1;sessionSaved=false;startT=performance.now();
+ mode='demo';casualStand=false;history=[];reps=1;sessionSaved=false;startT=performance.now();
  $('status').textContent='Demo input playing — fault hidden, watch the cues';
  const total=demo.tempo*2+0.8;
  const tick=now=>{
@@ -364,7 +374,7 @@ function smoothLandmarks(lm){
  if(!smoothLm||now-lastPoseAt>600){smoothLm=lm.map(q=>({...q}));lastPoseAt=now;return smoothLm}
  lastPoseAt=now;
  for(let i=0;i<lm.length;i++){const s=smoothLm[i],q=lm[i];
-  const dist=Math.hypot(q.x-s.x,q.y-s.y), a=dist>0.06?0.75:dist>0.02?0.5:0.32;
+  const dist=Math.hypot(q.x-s.x,q.y-s.y), a=dist>0.06?0.9:dist>0.02?0.72:0.55;
   s.x+=(q.x-s.x)*a;s.y+=(q.y-s.y)*a;s.z=((s.z||0)+(((q.z||0)-(s.z||0))*a));s.visibility=q.visibility;}
  return smoothLm;
 }
@@ -380,37 +390,49 @@ async function analyzeVideoLoop(){
    const inferMs=performance.now()-t0;
    inferEMA=inferEMA==null?inferMs:inferEMA*0.9+inferMs*0.1; inferFrames++;
    // Full -> Lite fallback if inference can't sustain ~20fps after warmup
-   if(modelVariant=='full'&&inferFrames>90&&inferEMA>50){downgradeToLite()}
-   ctx.clearRect(0,0,960,720);
+   if(modelVariant=='full'&&inferFrames>60&&inferEMA>42){downgradeToLite()}
+   if(mode!='mirror')ctx.clearRect(0,0,960,720); // hidden in mirror: don't burn main thread
    if(res.landmarks?.[0]){const lm=smoothLandmarks(res.landmarks[0]);const m=analyze(lm,video.currentTime,2);history.push(m);if(history.length>900)history.shift();
-    window.__poseData=poseData(lm,m,mode=='mirror');
+    // Full-body loss (mirror/front only; side view legitimately occludes a foot):
+    // 400ms grace holds last pose, then casual standing until full body returns.
+    let fbHint='';
+    if(mode=='mirror'){const fb=fullBodyCheck(lm);fbHint=fb.hint;
+     if(fb.ok){lastFullBodyAt=performance.now();casualStand=false}
+     else if(performance.now()-lastFullBodyAt>400&&!casualStand){casualStand=true;repState='up'}}
+    window.__poseData=casualStand?null:poseData(lm,m,mode=='mirror');
     if(mode!='mirror')drawSkeleton(lm,'#b7f26d',7);updatePanel(m);
     if(calibrating){updateCalib(lm,m)}
+    else if(mode=='mirror'&&casualStand){
+     $('tip').textContent='Step back — whole body in frame ('+fbHint+')';$('tip').style.borderColor='var(--warn)';tipT=performance.now();
+    }
     else if(mode=='mirror'){
      const gp=gestureProgress(lm,1500); // 🙌 hold = stop, no tapping
      if(gp>=1){stopAll(true);$('status').textContent='Stopped by gesture 🙌';return}
      if(gp>0){$('tip').textContent='🙌 Hold to stop… '+Math.round(gp*100)+'%';tipT=performance.now()}
      else liveTip(m);
     }
-    if(!calibrating&&m.knee<110&&repState=='up')repState='down';
-    if(!calibrating&&m.knee>155&&repState=='down'){repState='up';reps++;sessionSaved=false;finish(history.slice(-240),mode);lastFinishAt=performance.now()}
-    else if(performance.now()-lastFinishAt>400){finish(history.slice(-240));lastFinishAt=performance.now()} // debounced cues/score, no flicker
-    $('status').dataset.reps=reps;if(!calibrating)$('status').textContent=(mode=='mirror'?'Mirror · front camera':mode=='camera'?'Camera':'Upload')+' · Pose '+modelVariant+' · reps '+reps;
-   }else $('status').textContent='No pose found — step back, full body in frame';
+    if(!calibrating&&!casualStand&&m.knee<110&&repState=='up')repState='down';
+    if(!calibrating&&!casualStand&&m.knee>155&&repState=='down'){repState='up';reps++;sessionSaved=false;finish(history.slice(-240),mode);lastFinishAt=performance.now()}
+    else if(!casualStand&&performance.now()-lastFinishAt>800){finish(history.slice(-240));lastFinishAt=performance.now()} // cues/score/chart at most ~1x/s
+    $('status').dataset.reps=reps;if(!calibrating)setText('status',casualStand?'Step back — full body in frame · '+fbHint:(mode=='mirror'?'Mirror · front camera':mode=='camera'?'Camera':'Upload')+' · Pose '+modelVariant+' · reps '+reps);
+   }else{
+    if(mode=='mirror'&&performance.now()-lastFullBodyAt>400){casualStand=true;repState='up';window.__poseData=null;drawMuscleFigure(null);
+     if(!calibrating){$('tip').textContent='Step back — whole body in frame';$('tip').style.borderColor='var(--warn)'}}
+    setText('status','No pose found — step back, full body in frame');}
   }
  }catch(e){$('status').textContent='Pose model failed to load (needs internet first time): '+e.message;return}
  raf=requestAnimationFrame(analyzeVideoLoop);
 }
 async function startCamera(mirror=false){
  stopAll(false);mode=mirror?'mirror':'camera';document.body.classList.toggle('mirror',mirror);history=[];reps=0;repState='up';sessionSaved=false;
- calibrating=mirror;calib={body:false,arms:false,squat:false};gestureHoldStart=0;gestureArmed=true;smoothLm=null;document.body.classList.toggle('calibrating',mirror);
+ calibrating=mirror;calib={body:false,arms:false,squat:false};gestureHoldStart=0;gestureArmed=true;smoothLm=null;casualStand=mirror;lastFullBodyAt=0;document.body.classList.toggle('calibrating',mirror);
  if(mirror){for(const id of['calBody','calArms','calSquat']){$(id).classList.remove('done');$(id).querySelector('.box').textContent=''}$('calGestureFill').style.width='0'}
- try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:mirror?'user':'environment'},audio:false});
+ try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:mirror?'user':'environment',width:{ideal:640},height:{ideal:480},frameRate:{ideal:30}},audio:false});
   video.srcObject=stream;await video.play();$('recBtn').disabled=false;$('status').textContent=mirror?'Calibrating · front camera · raise both arms':'Camera on — squat side-on';analyzeVideoLoop();
  }catch(e){calibrating=false;document.body.classList.remove('calibrating');$('status').textContent='Camera blocked: '+e.message}
 }
 function stopAll(clear=true){
- cancelAnimationFrame(raf);mode='idle';calibrating=false;document.body.classList.remove('mirror','calibrating');window.__poseData=null;
+ cancelAnimationFrame(raf);mode='idle';calibrating=false;casualStand=false;document.body.classList.remove('mirror','calibrating');window.__poseData=null;
  if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
  if(recorder&&recorder.state!='inactive')recorder.stop();
  video.pause();video.removeAttribute('src');video.srcObject=null;$('recBtn').disabled=true;$('bar').style.width='0';
@@ -439,11 +461,14 @@ if(q.get('arm')=='leftUp'){ // mirror test: USER's left arm raised (raw front-ca
  window.__poseData=poseData(lm,{trunk:4},true);
  window.__prime={depth:0.05,act:{...curAct},phase:'oben',mirror:true,calibrating:false,pose:window.__poseData};
  $('status').textContent='Mirror test: your LEFT arm up → figure screen-left arm up';}
+if(q.has('casual')){ // test: full-body lost -> casual standing pose
+ casualStand=true;window.__poseData=null;window.__depthEMA=0;drawMuscleFigure(null);
+ $('status').textContent='Mirror · full body lost — casual standing';$('tip').textContent='Step back — whole body in frame';}
 if(q.has('still')){demo={name:'excess trunk lean',depth:.95,lean:58,valgus:0,tempo:2.2};
  const samples=[];for(let i=0;i<=40;i++){const pp=Math.sin(i/40*Math.PI);samples.push(analyze(synthetic(demo,pp),i/10,demo.tempo))}
  const lmB=synthetic(demo,1);render(lmB,referencePose(1),analyze(lmB,2,demo.tempo));finish(samples);
  $('status').textContent='Demo done: excess trunk lean — press New random';$('bar').style.width='100%';}
 else if(!q.has('calibrate')&&!q.has('mirror'))playDemo(true); // autoplay: muscle animation visible immediately, loops until user acts
 renderHistory();$('clearHist').onclick=()=>{localStorage.removeItem('prime-coach-history');renderHistory()};
-if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js?v=8').catch(()=>{});
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js?v=9').catch(()=>{});
 </script><script type="module" src="booca3d.js"></script></body></html>

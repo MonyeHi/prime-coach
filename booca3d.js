@@ -5,8 +5,8 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 const host = document.getElementById('muscle3d');
 host.textContent='Loading 3D…';
 window.addEventListener('error',e=>{host.dataset.error=e.message});
-const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5)); // was 2 = 4x pixels on phones, main GPU cost
 host.textContent='';host.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xeef0ee);
@@ -35,7 +35,7 @@ new GLTFLoader().load('assets/muskel.glb', gltf => {
   const model = gltf.scene; scene.add(model);
   model.traverse(o => { if (o.isBone) bones[o.name] = o; });
   const tex = new THREE.TextureLoader();
-  const map = tex.load('assets/muskel_c.webp'); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8;
+  const map = tex.load('assets/muskel_c.webp'); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
   const normalMap = tex.load('assets/muskel_n.webp');
   model.traverse(o => {
     if (!o.isSkinnedMesh) return;
@@ -89,16 +89,18 @@ function aim(bone, child, dir) {
   bone.quaternion.premultiply(_qp.clone().invert().multiply(_q).multiply(_qp));
   bone.updateWorldMatrix(false, true);
 }
-function pose(p, mirror) {
+function pose(p, mirror, casual = false, now = 0) {
   if (!ready) return;
   const hips = B('Hips');
-  hips.position.set(0, 1.002 - 0.40 * p, -0.018 - 0.20 * p);
+  const sway = casual ? Math.sin(now * 0.0008) * 0.012 : 0; // idle weight shift
+  hips.position.set(sway, 1.002 - 0.40 * p, -0.018 - 0.20 * p);
   // Trunk: normal squat reference (Booca Kniebeuge, thighs horizontal at
   // bottom) leans ~35-40° total; mirror mode uses the user's real lean.
-  let lean = mirror && typeof mirror.trunk === 'number'
+  let lean = casual ? 0.04 + Math.sin(now * 0.0011) * 0.015 // relaxed upright, breathing
+    : mirror && typeof mirror.trunk === 'number'
     ? THREE.MathUtils.clamp(mirror.trunk, 0, 70) * Math.PI / 180
     : 0.66 * p;
-  smoothLean = smoothLean == null ? lean : smoothLean + (lean - smoothLean) * 0.25;
+  smoothLean = smoothLean == null ? lean : smoothLean + (lean - smoothLean) * (casual ? 0.08 : 0.5);
   lean = smoothLean;
   hips.rotation.set(lean * 0.52, 0, 0);
   B('Spine').rotation.set(lean * 0.22, 0, 0);
@@ -120,17 +122,20 @@ function pose(p, mirror) {
     const arm = B(s + 'Arm'), fore = B(s + 'ForeArm'), hand = B(s + 'Hand');
     arm.rotation.set(0, 0, 0); fore.rotation.set(0, 0, 0);
     let upper, lower;
-    const md = mirror && mirror.arms && mirror.arms[s];
+    const md = !casual && mirror && mirror.arms && mirror.arms[s];
     if (md) { upper = new THREE.Vector3(...md[0]); lower = new THREE.Vector3(...md[1]); }
-    else {
+    else if (casual) { // arms hang relaxed, slight elbow bend, hands a touch forward
+      upper = new THREE.Vector3(out * 0.17, -1, 0.07);
+      lower = new THREE.Vector3(out * 0.11, -0.94, 0.30);
+    } else {
       upper = new THREE.Vector3(out * 0.10, -1 + 0.92 * p, 0.95 * p);
       lower = new THREE.Vector3(out * 0.08, -1 + 0.97 * p, 1.0 * p);
     }
     // Direction smoothing: EMA + renormalize, so landmark jitter doesn't
     // make the arms flash between poses. Fast deliberate moves still pass.
     const sm = smoothDir[s] || (smoothDir[s] = { u: upper.clone(), l: lower.clone() });
-    const aU = sm.u.angleTo(upper) > 0.5 ? 0.55 : 0.30;
-    const aL = sm.l.angleTo(lower) > 0.5 ? 0.55 : 0.30;
+    const aU = casual ? 0.08 : sm.u.angleTo(upper) > 0.5 ? 0.8 : 0.55;
+    const aL = casual ? 0.08 : sm.l.angleTo(lower) > 0.5 ? 0.8 : 0.55;
     sm.u.lerp(upper, aU).normalize(); sm.l.lerp(lower, aL).normalize();
     aim(arm, fore, sm.u);
     aim(fore, hand, sm.l);
@@ -139,19 +144,19 @@ function pose(p, mirror) {
 function tick() {
   requestAnimationFrame(tick);
   const t = window.__prime || {};
-  if (typeof t.depth === 'number') depth = t.depth;
+  if (typeof t.depth === 'number') depth = t.casual ? 0 : t.depth;
   if (t.act) { // % of max -> 0..1, smoothed
-    const set = (u, v) => { if (typeof v === 'number') u.value += (v / 100 - u.value) * 0.07; };
+    const set = (u, v) => { if (typeof v === 'number') u.value += (v / 100 - u.value) * (t.casual ? 0.08 : 0.15); };
     set(heat.quad, t.act.quadrizeps); set(heat.ham, t.act.hamstrings); set(heat.glute, t.act.gluteus);
     set(heat.calf, t.act.wade); set(heat.back, t.act.strecker); set(heat.abs, t.act.bauch);
   }
-  shown += (depth - shown) * (Math.abs(depth - shown) > 0.25 ? 0.30 : 0.15);
+  shown += (depth - shown) * (t.casual ? 0.07 : Math.abs(depth - shown) > 0.25 ? 0.65 : 0.45); // casual eases in slowly, tracking stays tight
   if (t.view === 'front') { camera.position.set(0, 1.05, 3.4); camera.lookAt(0, 0.82, 0); }
   else if (t.view === 'side') { camera.position.set(3.4, 1.0, 0.15); camera.lookAt(0, 0.78, 0); }
   else if (t.mirror && t.calibrating) { camera.position.set(0.7, 1.1, 3.7); camera.lookAt(0, 0.42, 0); } // figure raised above calibration panel, head in frame
   else if (t.mirror) { camera.position.set(0.9, 1.2, 3.2); camera.lookAt(0, 0.82, 0); }
   else { camera.position.set(1.55, 1.25, 2.9); camera.lookAt(0, 0.82, 0); }
-  pose(shown, t.mirror ? t.pose : null);
+  pose(shown, t.mirror && !t.casual ? t.pose : null, !!t.casual, performance.now());
   if (ready && location.search.includes('debug')) {
     const wp = n => { const v = new THREE.Vector3(); B(n).getWorldPosition(v); return [v.x, v.y, v.z].map(x => +x.toFixed(3)); };
     host.dataset.debug = JSON.stringify({ p: +shown.toFixed(2),
